@@ -13,6 +13,7 @@ import { createFakePrisma, type FakeJob, type FakeUser } from "./helpers/fakePri
  */
 
 const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 const USER_ID = "user-1";
 const JOB_ID = "job-1";
 
@@ -147,7 +148,7 @@ describe("exemptions", () => {
     expect(eligibility).toEqual({ allowed: true });
   });
 
-  it("lets a PRO user ignore the daily limit", async () => {
+  it("lets a PRO user ignore the weekly limit", async () => {
     const db = createFakePrisma([seedUser({ plan: "PRO" })], [
       seedJob({ datePosted: new Date(Date.now() - 49 * HOUR_MS) }),
     ]);
@@ -162,7 +163,7 @@ describe("exemptions", () => {
     expect(await canApplyToJob(USER_ID, JOB_ID)).toEqual({ allowed: true });
   });
 
-  it("lets an ADMIN ignore the daily limit", async () => {
+  it("lets an ADMIN ignore the weekly limit", async () => {
     const db = createFakePrisma(
       [seedUser({ plan: "FREE", role: "ADMIN" })],
       [seedJob({ datePosted: new Date(Date.now() - 49 * HOUR_MS) })],
@@ -204,14 +205,14 @@ describe("bypassesApplyLimits", () => {
   });
 });
 
-describe("daily application limit", () => {
-  it("blocks a FREE user who has already applied three times today", async () => {
+describe("weekly application limit", () => {
+  it("blocks a FREE user who has already applied three times this week", async () => {
     const db = createFakePrisma([seedUser()], [
       seedJob({ datePosted: new Date(Date.now() - 49 * HOUR_MS) }),
     ]);
 
     for (let i = 0; i < 3; i += 1) {
-      db.seedApplication(USER_ID, `today-job-${i}`);
+      db.seedApplication(USER_ID, `week-job-${i}`);
     }
 
     vi.doMock("@/lib/prisma", () => ({ prisma: db.prisma }));
@@ -219,19 +220,47 @@ describe("daily application limit", () => {
 
     expect(await canApplyToJob(USER_ID, JOB_ID)).toMatchObject({
       allowed: false,
-      reason: "daily_limit",
+      reason: "weekly_limit",
       used: 3,
       limit: 3,
     });
   });
 
-  it("does not count applications older than the rolling 24 hours", async () => {
+  it("counts applications from earlier in the same rolling week", async () => {
+    const db = createFakePrisma([seedUser()], [
+      seedJob({ datePosted: new Date(Date.now() - 49 * HOUR_MS) }),
+    ]);
+
+    for (let i = 0; i < 3; i += 1) {
+      db.seedApplication(
+        USER_ID,
+        `earlier-week-job-${i}`,
+        new Date(Date.now() - 6 * DAY_MS),
+      );
+    }
+
+    vi.doMock("@/lib/prisma", () => ({ prisma: db.prisma }));
+    const { canApplyToJob } = await import("@/lib/subscription");
+
+    expect(await canApplyToJob(USER_ID, JOB_ID)).toMatchObject({
+      allowed: false,
+      reason: "weekly_limit",
+      used: 3,
+      limit: 3,
+    });
+  });
+
+  it("does not count applications older than the rolling seven days", async () => {
     const db = createFakePrisma([seedUser()], [
       seedJob({ datePosted: new Date(Date.now() - 49 * HOUR_MS) }),
     ]);
 
     for (let i = 0; i < 5; i += 1) {
-      db.seedApplication(USER_ID, `old-job-${i}`, new Date(Date.now() - 25 * HOUR_MS));
+      db.seedApplication(
+        USER_ID,
+        `old-job-${i}`,
+        new Date(Date.now() - 8 * DAY_MS),
+      );
     }
 
     vi.doMock("@/lib/prisma", () => ({ prisma: db.prisma }));
