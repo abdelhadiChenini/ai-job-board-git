@@ -136,28 +136,96 @@ export function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
-/** Admin-authored copy is escaped before it is interpolated into the HTML body. */
-function toParagraphs(message: string): string {
-  return message
-    .split(/\n{2,}/)
-    .map((block) => block.trim())
-    .filter(Boolean)
-    .map(
-      (block) =>
-        `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#334155;">${escapeHtml(
-          block,
-        ).replace(/\n/g, "<br />")}</p>`,
-    )
-    .join("\n          ");
+const LINKED_LABEL_STYLE =
+  "color: #2563eb; text-decoration: underline; font-weight: 500;";
+const LINKED_URL_STYLE =
+  "color: #2563eb; text-decoration: underline; word-break: break-all;";
+
+const INLINE_LINK_PATTERN =
+  /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<]+/gi;
+const BULLET_PATTERN = /^\s*[-*]\s+(.*)$/;
+const HTML_ENTITY_AT_END = /&(?:amp|lt|gt|quot|#39);$/;
+
+function trimTrailingUrlJunk(value: string): string {
+  let result = value.replace(/(?:&gt;|&lt;)+$/, "");
+  result = result.replace(/[.,!?)\]}]+$/, "");
+  if (result.endsWith(";") && !HTML_ENTITY_AT_END.test(result)) {
+    result = result.slice(0, -1);
+  }
+  return result;
+}
+
+/** Escapes admin copy, then renders links, lists and line breaks as safe HTML. */
+function formatInline(messageLine: string): string {
+  return escapeHtml(messageLine).replace(
+    INLINE_LINK_PATTERN,
+    (match, label: string | undefined, href: string | undefined) => {
+      if (label && href) {
+        return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="${LINKED_LABEL_STYLE}">${label}</a>`;
+      }
+      const url = trimTrailingUrlJunk(match);
+      const trailing = match.slice(url.length);
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" style="${LINKED_URL_STYLE}">${url}</a>${trailing}`;
+    },
+  );
+}
+
+function renderMessage(message: string): string {
+  const blocks: string[] = [];
+  let paragraphLines: string[] = [];
+  let bulletItems: string[] = [];
+
+  const flushParagraph = () => {
+    if (paragraphLines.length === 0) return;
+    blocks.push(
+      `<p style="margin: 0 0 14px 0; line-height: 1.6;">${paragraphLines
+        .map(formatInline)
+        .join("<br />")}</p>`,
+    );
+    paragraphLines = [];
+  };
+
+  const flushList = () => {
+    if (bulletItems.length === 0) return;
+    const items = bulletItems
+      .map((item) => `<li style="margin: 0 0 4px 0;">${formatInline(item)}</li>`)
+      .join("");
+    blocks.push(
+      `<ul style="margin: 0 0 14px 0; padding-left: 22px; line-height: 1.6;">${items}</ul>`,
+    );
+    bulletItems = [];
+  };
+
+  for (const line of message.split(/\r?\n/)) {
+    if (!line.trim()) {
+      flushParagraph();
+      flushList();
+      continue;
+    }
+
+    const bullet = line.match(BULLET_PATTERN);
+    if (bullet) {
+      flushParagraph();
+      bulletItems.push(bullet[1]);
+    } else {
+      flushList();
+      paragraphLines.push(line.trim());
+    }
+  }
+
+  flushParagraph();
+  flushList();
+
+  return blocks.join("\n          ");
 }
 
 /**
  * Renders an admin-authored broadcast email.
  *
  * There is deliberately no campaign shell here: the subject and the message are
- * the only content the admin supplies, so the body is exactly that message with
- * blank lines turned into paragraphs. No per-segment headings, intros, CTAs or
- * links are injected, which is what makes this reusable for any announcement.
+ * the only content the admin supplies. Links become real anchors so Resend can
+ * track clicks, bullet lines become compact lists, and the original plain text
+ * is kept for the text part. No per-segment headings or CTAs are injected.
  */
 export function buildBroadcastEmail({
   subject,
@@ -179,8 +247,8 @@ export function buildBroadcastEmail({
         <td align="center">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#ffffff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;">
             <tr>
-              <td style="padding:28px 32px;">
-                ${toParagraphs(message)}
+              <td style="padding:28px 32px;font-size:16px;color:#334155;">
+                ${renderMessage(message)}
               </td>
             </tr>
           </table>

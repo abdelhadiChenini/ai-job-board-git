@@ -178,7 +178,7 @@ export function ReengagementCampaign({
             className={`${inputClass} resize-y leading-relaxed`}
           />
           <span className="text-xs text-slate-500">
-            {message.length}/5000 characters. Blank lines become new paragraphs.
+            {message.length}/5000 characters. URLs are auto-linked. Supports [Link Text](https://...) and - bullet lists.
           </span>
         </label>
 
