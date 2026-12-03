@@ -8,9 +8,15 @@ import { WhyAmeelai } from "@/app/components/WhyAmeelai";
 import { prisma } from "@/lib/prisma";
 import { safeRead } from "@/lib/safeQuery";
 import { fetchTrendingOpportunities } from "@/lib/trendingOpportunities";
+import { buildHomepageJsonLd } from "@/lib/structuredData";
 import SafeImage from "@/components/SafeImage";
 
+const HOMEPAGE_DESCRIPTION =
+  "Find remote AI training, data annotation, model evaluation, RLHF, and prompt engineering opportunities with leading AI labs and platforms. Ameel AI connects vetted experts with companies building the future of AI.";
+
 export const metadata: Metadata = {
+  title: { absolute: "Ameel AI | AI Talent Marketplace & Remote AI Jobs" },
+  description: HOMEPAGE_DESCRIPTION,
   alternates: { canonical: "/" },
 };
 
@@ -51,7 +57,7 @@ function TrendingOpportunitiesSkeleton() {
 }
 
 export default async function HomePage() {
-  const [trendingOpportunities, latestOpportunities, platforms] =
+  const [trendingOpportunities, latestOpportunities, platforms, seo] =
     await Promise.all([
       safeRead(
         "homepage trending opportunities",
@@ -86,10 +92,39 @@ export default async function HomePage() {
           }),
         [],
       ),
+      safeRead(
+        "homepage seo settings",
+        () => prisma.seoSetting.findUnique({ where: { id: "global" } }),
+        null,
+      ),
     ]);
+
+  const sameAs = [
+    seo?.linkedinUrl,
+    seo?.twitterUrl,
+    seo?.instagramUrl,
+    seo?.youtubeUrl,
+  ].filter((url): url is string => Boolean(url));
+
+  const homepageJsonLd = buildHomepageJsonLd({
+    description: seo?.metaDescription || HOMEPAGE_DESCRIPTION,
+    logoUrl: seo?.logoUrl,
+    sameAs,
+    opportunities: latestOpportunities.map((opportunity) => ({
+      title: opportunity.title,
+      slug: opportunity.slug,
+      aiLabName: opportunity.aiLabName,
+    })),
+  });
 
   return (
     <div className="mx-auto w-full max-w-7xl">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(homepageJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <Hero />
 
       <TrustedExperience />

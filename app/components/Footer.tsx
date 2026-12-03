@@ -220,6 +220,15 @@ export async function Footer() {
                 </a>
               )}
             </div>
+
+            <p className="text-sm">
+              <a
+                href="mailto:contact@ameelai.com"
+                className="text-slate-400 underline-offset-4 transition-colors hover:text-white hover:underline"
+              >
+                contact@ameelai.com
+              </a>
+            </p>
           </div>
 
           {columns.map((column) => (

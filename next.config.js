@@ -20,10 +20,15 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: "/ai-platforms",
+        destination: "/platforms",
+        statusCode: 301,
+      },
+      {
         source: "/:path*",
         has: [{ type: "host", value: "www.ameelai.com" }],
         destination: "https://ameelai.com/:path*",
-        permanent: true,
+        statusCode: 301,
       },
     ];
   },
@@ -51,6 +56,16 @@ const nextConfig = {
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
+          },
+        ],
+      },
+      {
+        source: "/",
+        headers: [
+          {
+            key: "Link",
+            value:
+              '</llms.txt>; rel="describedby"; type="text/plain", </api/markdown>; rel="alternate"; type="text/markdown", </.well-known/mcp/server-card.json>; rel="describedby"; type="application/json"',
           },
         ],
       },

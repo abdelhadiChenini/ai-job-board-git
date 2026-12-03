@@ -9,6 +9,7 @@ import Providers from "./Providers";
 import { prisma } from "@/lib/prisma";
 import { safeRead } from "@/lib/safeQuery";
 import MaintenanceGate from "@/app/components/MaintenanceGate";
+import WebMcpTools from "@/components/WebMcpTools";
 
 const DEFAULT_TITLE = "AI Job Board";
 const DEFAULT_DESCRIPTION =
@@ -93,6 +94,7 @@ export default async function RootLayout({
             <Footer />
           </MaintenanceGate>
         </Providers>
+        <WebMcpTools />
         <Analytics />
         <SpeedInsights />
       </body>
