@@ -5,6 +5,7 @@ import { DEFAULT_FAQ, parseFaqContent } from "@/lib/faq";
 
 export const metadata: Metadata = {
   title: "Frequently Asked Questions",
+  alternates: { canonical: "/faq" },
 };
 
 export const dynamic = "force-dynamic";

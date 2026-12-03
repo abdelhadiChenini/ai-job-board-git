@@ -6,6 +6,7 @@ import SafeImage from "@/components/SafeImage";
 
 export const metadata: Metadata = {
   title: "Blog & Resources",
+  alternates: { canonical: "/blog" },
 };
 
 export const revalidate = 60;

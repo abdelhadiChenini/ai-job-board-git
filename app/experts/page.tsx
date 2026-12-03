@@ -10,6 +10,7 @@ import { EXPERTS_PAGE_SIZE, compareExperts } from "@/lib/experts";
 
 export const metadata: Metadata = {
   title: "AI Experts Directory",
+  alternates: { canonical: "/experts" },
 };
 
 export const revalidate = 60;

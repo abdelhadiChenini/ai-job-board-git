@@ -17,6 +17,7 @@ export async function generateMetadata({ params: p }: Params): Promise<Metadata>
 
   return {
     title: page.title,
+    alternates: { canonical: `/pages/${params.slug}` },
   };
 }
 

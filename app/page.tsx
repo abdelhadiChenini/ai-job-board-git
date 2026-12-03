@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Hero from "@/app/components/Hero";
 import TrendingOpportunities from "@/app/components/TrendingOpportunities";
@@ -8,6 +9,10 @@ import { prisma } from "@/lib/prisma";
 import { safeRead } from "@/lib/safeQuery";
 import { fetchTrendingOpportunities } from "@/lib/trendingOpportunities";
 import SafeImage from "@/components/SafeImage";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 function platformInitials(name: string): string {
   return name

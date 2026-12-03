@@ -17,6 +17,16 @@ const nextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.ameelai.com" }],
+        destination: "https://ameelai.com/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

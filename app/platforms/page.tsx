@@ -5,6 +5,7 @@ import { safeRead } from "@/lib/safeQuery";
 
 export const metadata: Metadata = {
   title: "AI Platforms",
+  alternates: { canonical: "/platforms" },
 };
 
 export const revalidate = 60;

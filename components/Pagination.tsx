@@ -83,12 +83,14 @@ export default function Pagination({
   filters,
   basePath,
   ariaLabel = "Pagination",
+  nofollow = false,
 }: {
   page: number;
   totalPages: number;
   filters: PaginationFilters;
   basePath: string;
   ariaLabel?: string;
+  nofollow?: boolean;
 }) {
   if (totalPages <= 1) return null;
 
@@ -108,7 +110,7 @@ export default function Pagination({
       {hasPrevious ? (
         <Link
           href={buildPageHref(basePath, filters, page - 1)}
-          rel="prev"
+          rel={nofollow ? "prev nofollow" : "prev"}
           className={enabledClass}
         >
           <span aria-hidden="true">&larr;</span>
@@ -142,6 +144,7 @@ export default function Pagination({
               <Link
                 href={buildPageHref(basePath, filters, item)}
                 aria-label={`Go to page ${item}`}
+                rel={nofollow ? "nofollow" : undefined}
                 className={pageBaseClass}
               >
                 {item}
@@ -154,7 +157,7 @@ export default function Pagination({
       {hasNext ? (
         <Link
           href={buildPageHref(basePath, filters, page + 1)}
-          rel="next"
+          rel={nofollow ? "next nofollow" : "next"}
           className={enabledClass}
         >
           Next

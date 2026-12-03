@@ -7,10 +7,24 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 
-export const metadata: Metadata = {
-  title: "AI Opportunities",
-  alternates: { canonical: "/opportunities" },
-};
+export async function generateMetadata({
+  searchParams: sp,
+}: {
+  searchParams: Promise<SearchParams>;
+}): Promise<Metadata> {
+  const searchParams = await sp;
+  const hasQueryParams = Object.values(searchParams).some(
+    (value) => typeof value === "string" && value.trim() !== "",
+  );
+
+  return {
+    title: "AI Opportunities",
+    alternates: { canonical: "/opportunities" },
+    ...(hasQueryParams
+      ? { robots: { index: false, follow: true } }
+      : {}),
+  };
+}
 
 export const dynamic = "force-dynamic";
 
@@ -102,6 +116,7 @@ function FilterGroup({
                 )}
                 className={isActive ? activePill : idlePill}
                 aria-pressed={isActive}
+                rel="nofollow"
               >
                 {option}
               </Link>
@@ -283,6 +298,7 @@ export default async function OpportunitiesPage({
               {hasFilters && (
                 <Link
                   href="/opportunities"
+                  rel="nofollow"
                   className="text-xs font-semibold text-accent transition-colors hover:text-blue-200"
                 >
                   Clear all
@@ -339,6 +355,7 @@ export default async function OpportunitiesPage({
               </p>
               <Link
                 href="/opportunities"
+                rel="nofollow"
                 className="mt-5 inline-flex items-center justify-center rounded-full bg-accent px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-accent/80"
               >
                 Clear filters
@@ -373,6 +390,7 @@ export default async function OpportunitiesPage({
             filters={searchParams}
             basePath="/opportunities"
             ariaLabel="Opportunities pagination"
+            nofollow
           />
         </div>
       </div>

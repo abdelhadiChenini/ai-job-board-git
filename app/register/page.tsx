@@ -4,6 +4,7 @@ import RegisterForm from "./RegisterForm";
 export const metadata: Metadata = {
   title: "Create an Expert Account",
   alternates: { canonical: "/register" },
+  robots: { index: false, follow: false },
 };
 
 export default function RegisterPage() {

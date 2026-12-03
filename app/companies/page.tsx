@@ -4,6 +4,7 @@ export const metadata: Metadata = {
   title: "For Companies",
   description:
     "Our B2B talent request platform is currently in beta. Check back soon.",
+  alternates: { canonical: "/companies" },
 };
 
 export default function CompaniesPage() {

@@ -4,6 +4,7 @@ export const metadata: Metadata = {
   title: "For Companies",
   description:
     "Access a curated network of domain experts, regional language specialists, and top-tier evaluators to build, train, and refine your AI pipelines.",
+  alternates: { canonical: "/for-companies" },
 };
 
 function CheckIcon() {

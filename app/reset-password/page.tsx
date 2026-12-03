@@ -6,6 +6,8 @@ import ResetPasswordForm from "./ResetPasswordForm";
 
 export const metadata: Metadata = {
   title: "Reset Password",
+  alternates: { canonical: "/reset-password" },
+  robots: { index: false, follow: false },
 };
 
 // The token is checked against the database on every render.

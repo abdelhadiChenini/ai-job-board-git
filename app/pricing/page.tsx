@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   title: "Pricing",
   description:
     "Clear pricing for both sides of the AI talent market. Experts join and apply 100% free, while companies hire vetted talent with transparent pay-as-you-go rates or an enterprise subscription.",
+  alternates: { canonical: "/pricing" },
 };
 
 export const dynamic = "force-dynamic";

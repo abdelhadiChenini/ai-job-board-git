@@ -78,6 +78,7 @@ export async function generateMetadata({ params: p }: Params): Promise<Metadata>
   return {
     title: profile.fullName,
     description: profile.headline || profile.bio?.slice(0, 160) || undefined,
+    alternates: { canonical: `/experts/${profile.id}` },
     robots,
   };
 }
