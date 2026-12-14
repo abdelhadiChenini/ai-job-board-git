@@ -5,6 +5,7 @@ import {
   AUDIENCE_LABELS,
   buildBroadcastEmail,
   findAudienceRecipients,
+  formatResendFrom,
   parseAudience,
 } from "@/lib/marketing";
 
@@ -83,7 +84,7 @@ export async function POST(request: Request) {
 
   // Resend only accepts senders on a domain that has been verified in its
   // dashboard, so the from address cannot be assumed from the SMTP settings.
-  const from = process.env.RESEND_FROM_EMAIL;
+  const from = formatResendFrom(process.env.RESEND_FROM_EMAIL);
   if (!from) {
     return NextResponse.json(
       {

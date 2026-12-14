@@ -1,6 +1,7 @@
 import nodemailer from "nodemailer";
 import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
+import { formatResendFrom } from "@/lib/marketing";
 
 type SendEmailArgs = {
   to: string;
@@ -52,7 +53,7 @@ export async function sendTransactionalEmail({
   text,
 }: SendEmailArgs): Promise<"resend" | "smtp"> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  const from = formatResendFrom(process.env.RESEND_FROM_EMAIL);
 
   if (apiKey && from) {
     const resend = new Resend(apiKey);

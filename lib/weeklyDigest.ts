@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { prisma } from "@/lib/prisma";
+import { formatResendFrom } from "@/lib/marketing";
 import { buildWeeklyDigestEmail } from "@/lib/weeklyDigestTemplate";
 import {
   createUnsubscribeToken,
@@ -292,21 +293,57 @@ export function matchWeeklyDigestOpportunities({
   };
 }
 
+function looksLikeUsername(value: string, email: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+
+  // Digits, underscores, and @ are the strongest username signals and cover
+  // handles like "Abdelhadichenini0" or "john_doe".
+  if (/[@\d_]/.test(trimmed)) return true;
+
+  const compactName = trimmed.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const emailLocal =
+    email.split("@")[0]?.toLowerCase().replace(/[^a-z0-9]/g, "") ?? "";
+
+  // A single, all-lowercase token that merely repeats the email prefix is a
+  // handle, not a display name. "John" and "John Doe" still pass.
+  if (
+    !/\s/.test(trimmed) &&
+    trimmed === trimmed.toLowerCase() &&
+    trimmed.length > 8 &&
+    compactName === emailLocal
+  ) {
+    return true;
+  }
+
+  return !/[a-z]/i.test(trimmed);
+}
+
 export function getDigestFirstName(
   fullName: string | null | undefined,
   email: string,
 ): string {
   const name = fullName?.trim();
+
   if (name) {
+    if (looksLikeUsername(name, email)) {
+      return "there";
+    }
+
     const first = name.split(/\s+/)[0];
     if (first) return first;
   }
 
+  // With no display name, only use the email prefix when it reads like a
+  // human name. Otherwise the greeting would expose a raw account handle.
   const local = email.split("@")[0]?.replace(/[._-]+/g, " ").trim();
   const first = local?.split(/\s+/)[0];
-  if (!first) return "there";
 
-  return first.charAt(0).toUpperCase() + first.slice(1);
+  if (first && /^[a-z][a-z'-]*$/i.test(first) && first.length > 1) {
+    return first.charAt(0).toUpperCase() + first.slice(1);
+  }
+
+  return "there";
 }
 
 export async function loadDigestOpportunities(): Promise<
@@ -480,7 +517,7 @@ export async function runWeeklyDigest({
   }
 
   const apiKey = process.env.RESEND_API_KEY?.trim();
-  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  const from = formatResendFrom(process.env.RESEND_FROM_EMAIL);
 
   if (!apiKey || !from) {
     throw new Error(

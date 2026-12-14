@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Resend } from "resend";
 import { getAdminSession, readJsonBody } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
+import { formatResendFrom } from "@/lib/marketing";
 import {
   digestProfileSelect,
   getDigestFirstName,
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
 
   if (action === "test") {
     const apiKey = process.env.RESEND_API_KEY?.trim();
-    const from = process.env.RESEND_FROM_EMAIL?.trim();
+    const from = formatResendFrom(process.env.RESEND_FROM_EMAIL);
 
     if (!apiKey || !from) {
       return NextResponse.json(

@@ -10,6 +10,23 @@ import type { Audience } from "@/lib/audiences";
  * campaign.
  */
 
+const RESEND_DISPLAY_NAME = "Ameel AI";
+
+/**
+ * Resend accepts either a bare address or a full `"Name <address>"` string.
+ * Every campaign should show a human sender name, so bare addresses get the
+ * brand wrapped around them while already-formatted senders pass through
+ * unchanged.
+ */
+export function formatResendFrom(
+  value: string | null | undefined,
+): string | null {
+  const raw = value?.trim();
+  if (!raw) return null;
+
+  return /<[^>]+>/.test(raw) ? raw : `${RESEND_DISPLAY_NAME} <${raw}>`;
+}
+
 export type IncompleteProfile = {
   bio: string | null;
   skills: unknown;

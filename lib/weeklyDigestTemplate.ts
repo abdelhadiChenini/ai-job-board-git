@@ -11,6 +11,8 @@ import type { WeeklyDigestOpportunity } from "@/lib/weeklyDigest";
 const SITE_URL = "https://ameelai.com";
 const PROFILE_URL = `${SITE_URL}/dashboard/edit`;
 const BRAND = "Ameel AI";
+const BRAND_LOGO_URL =
+  "https://res.cloudinary.com/db3tn33x3/image/upload/v1790600936/backfill/site-assets/clbhhzkx3dnrrjfkvo7x.png";
 
 export type WeeklyDigestEmailInput = {
   firstName: string;
@@ -110,6 +112,19 @@ function escapeHtml(value: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+/**
+ * A display name is safe to greet only when it does not look like an account
+ * handle. The sender-side helper already handles this, but the template keeps
+ * its own guard so a raw username can never leak into an email greeting.
+ */
+function greetingName(value: string | null | undefined): string {
+  const trimmed = value?.trim();
+  if (!trimmed || /[@\d_]/.test(trimmed)) {
+    return "there";
+  }
+  return trimmed;
 }
 
 function formatPay(job: WeeklyDigestOpportunity): string {
@@ -255,7 +270,7 @@ export function buildWeeklyDigestEmail({
   isFallback,
   unsubscribeUrl,
 }: WeeklyDigestEmailInput): WeeklyDigestEmail {
-  const safeFirstName = firstName.trim() || "there";
+  const safeFirstName = greetingName(firstName);
   const count = jobs.length;
 
   const intro = isFallback
@@ -299,8 +314,17 @@ export function buildWeeklyDigestEmail({
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background-color:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;">
             <tr>
               <td style="background-color:#0f172a;padding:32px 32px 28px;">
-                <p style="margin:0;font-size:21px;font-weight:700;letter-spacing:-0.02em;color:#ffffff;">${BRAND}</p>
-                <p style="margin:6px 0 0;font-size:13px;letter-spacing:0.02em;color:#94a3b8;">Curated AI &amp; remote opportunities</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;">
+                  <tr>
+                    <td style="vertical-align:middle;">
+                      <img src="${BRAND_LOGO_URL}" alt="Ameel AI" width="44" height="44" style="display:block;width:44px;height:44px;border-radius:10px;object-fit:contain;" />
+                    </td>
+                    <td style="padding-left:14px;vertical-align:middle;">
+                      <p style="margin:0;font-size:21px;font-weight:700;letter-spacing:-0.02em;color:#ffffff;">${BRAND}</p>
+                      <p style="margin:6px 0 0;font-size:13px;letter-spacing:0.02em;color:#94a3b8;">Curated AI &amp; remote opportunities</p>
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
             <tr>
