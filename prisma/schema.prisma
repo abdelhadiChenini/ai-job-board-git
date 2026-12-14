@@ -121,6 +121,8 @@ model User {
   plan                    String  @default("FREE")
   paypalSubscriptionId    String? @map("paypal_subscription_id")
   isFeatured              Boolean @default(false)
+  weeklyDigestEnabled     Boolean @default(true) @map("weekly_digest_enabled")
+  lastDigestSentAt        DateTime? @map("last_digest_sent_at")
 
   blogPosts    BlogPost[]
   expertProfile ExpertProfile?

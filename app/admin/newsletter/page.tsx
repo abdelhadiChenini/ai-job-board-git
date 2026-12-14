@@ -5,6 +5,7 @@ import { countAllAudiences } from "@/lib/marketing";
 import { AudienceTable } from "./AudienceTable";
 import type { AudienceRow } from "./AudienceTable";
 import ReengagementCampaign from "./ReengagementCampaign";
+import WeeklyDigestCard from "./WeeklyDigestCard";
 
 export const metadata: Metadata = {
   title: "Email Marketing",
@@ -66,6 +67,8 @@ export default async function AdminNewsletterPage() {
       </header>
 
       <AudienceTable rows={rows} />
+
+      <WeeklyDigestCard />
 
       <ReengagementCampaign audienceCounts={audienceCounts} />
     </div>
