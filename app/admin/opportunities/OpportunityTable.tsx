@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -32,6 +32,23 @@ type Toast = {
   id: number;
   tone: "success" | "error";
   message: string;
+};
+
+type ShareStatus = {
+  lastSharedAt: string | null;
+  lastTemplateId: string | null;
+  sharedBefore: boolean;
+  withinCooldown: boolean;
+  cooldownRemainingMinutes: number;
+  todayCount: number;
+  recommendedDailyShares: number;
+};
+
+type ShareDraft = {
+  templateId: string;
+  templateLabel: string;
+  linkedinText: string;
+  xText: string;
 };
 
 const toastTone = {
@@ -114,6 +131,14 @@ export function OpportunityTable({
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [sharingId, setSharingId] = useState<string | null>(null);
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [shareTarget, setShareTarget] = useState<ApiOpportunity | null>(null);
+  const [shareDraft, setShareDraft] = useState<ShareDraft | null>(null);
+  const [shareStatus, setShareStatus] = useState<ShareStatus | null>(null);
+  const [shareLoading, setShareLoading] = useState(false);
+  const [shareSending, setShareSending] = useState(false);
+  const [shareToLinkedin, setShareToLinkedin] = useState(true);
+  const [shareToX, setShareToX] = useState(true);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const nextToastId = useRef(0);
 
@@ -278,36 +303,137 @@ export function OpportunityTable({
     }
   };
 
-  const share = async (record: ApiOpportunity) => {
-    setSharingId(record.id);
-    setTableError(null);
+  const closeShareModal = () => {
+    setShareModalOpen(false);
+    setShareTarget(null);
+    setShareDraft(null);
+    setShareStatus(null);
+    setShareLoading(false);
+    setShareSending(false);
+  };
+
+  const openShareModal = async (record: ApiOpportunity) => {
+    setShareTarget(record);
+    setShareModalOpen(true);
+    setShareLoading(true);
+    setShareDraft(null);
+    setShareStatus(null);
+    setShareToLinkedin(true);
+    setShareToX(true);
     try {
       const response = await fetch(
         `/api/opportunities/${encodeURIComponent(record.id)}/social`,
-        { method: "POST" },
+        { method: "GET" },
       );
-      const data: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        pushToast(
-          "error",
-          (data as { error?: string } | null)?.error ??
-            "Could not share opportunity.",
-        );
+      const data = (await response.json().catch(() => null)) as
+        | { draft?: ShareDraft; status?: ShareStatus; error?: string }
+        | null;
+      if (!response.ok || !data?.draft || !data?.status) {
+        pushToast("error", data?.error ?? "Could not prepare social draft.");
+        closeShareModal();
         return;
       }
-      pushToast("success", `"${record.title}" sent to socials.`);
+      setShareDraft(data.draft);
+      setShareStatus(data.status);
+    } catch {
+      pushToast("error", "Network error while preparing the social draft.");
+      closeShareModal();
+    } finally {
+      setShareLoading(false);
+    }
+  };
+
+  const shuffleShareDraft = async () => {
+    if (!shareTarget) return;
+    setShareLoading(true);
+    try {
+      const response = await fetch(
+        `/api/opportunities/${encodeURIComponent(shareTarget.id)}/social`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "preview",
+            avoidTemplateId: shareDraft?.templateId ?? shareStatus?.lastTemplateId ?? null,
+          }),
+        },
+      );
+      const data = (await response.json().catch(() => null)) as
+        | { draft?: ShareDraft; status?: ShareStatus; error?: string }
+        | null;
+      if (!response.ok || !data?.draft) {
+        pushToast("error", data?.error ?? "Could not shuffle draft.");
+        return;
+      }
+      setShareDraft(data.draft);
+      if (data.status) setShareStatus(data.status);
+    } catch {
+      pushToast("error", "Network error while shuffling draft.");
+    } finally {
+      setShareLoading(false);
+    }
+  };
+
+  const sendShare = async (force = false) => {
+    if (!shareTarget || !shareDraft) return;
+    if (!shareToLinkedin && !shareToX) {
+      pushToast("error", "Select at least one platform to share to.");
+      return;
+    }
+    setShareSending(true);
+    setSharingId(shareTarget.id);
+    try {
+      const response = await fetch(
+        `/api/opportunities/${encodeURIComponent(shareTarget.id)}/social`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "send",
+            linkedinText: shareDraft.linkedinText,
+            xText: shareDraft.xText,
+            shareToLinkedin,
+            shareToX,
+            templateId: shareDraft.templateId,
+            force,
+          }),
+        },
+      );
+      const data = (await response.json().catch(() => null)) as
+        | { ok?: boolean; error?: string; code?: string; status?: ShareStatus }
+        | null;
+
+      if (!response.ok) {
+        if (data?.code === "ALREADY_SHARED" && !force) {
+          const confirmed = window.confirm(
+            "This job was already shared before. Share it again anyway?",
+          );
+          if (confirmed) {
+            setShareSending(false);
+            setSharingId(null);
+            await sendShare(true);
+            return;
+          }
+        }
+        pushToast("error", data?.error ?? "Could not share opportunity.");
+        return;
+      }
+
+      pushToast("success", `"${shareTarget.title}" sent to socials.`);
+      closeShareModal();
     } catch {
       pushToast("error", "Network error while sharing the opportunity.");
     } finally {
+      setShareSending(false);
       setSharingId(null);
     }
   };
 
   const salaryLabel = (record: ApiOpportunity) => {
-    if (record.salaryMin == null && record.salaryMax == null) return "—";
+    if (record.salaryMin == null && record.salaryMax == null) return "ΓÇö";
     const min = record.salaryMin == null ? "" : `${record.salaryMin}`;
     const max = record.salaryMax == null ? "" : `${record.salaryMax}`;
-    return `${record.currency} ${min}${min && max ? " – " : ""}${max}`.trim();
+    return `${record.currency} ${min}${min && max ? " ΓÇô " : ""}${max}`.trim();
   };
 
   return (
@@ -339,8 +465,8 @@ export function OpportunityTable({
       {records.length === 0 ? (
         <p className="py-10 text-center text-sm text-slate-500">
           {loading
-            ? "Fetching opportunities…"
-            : "No opportunities yet. Click “Create New” to add one."}
+            ? "Fetching opportunitiesΓÇª"
+            : "No opportunities yet. Click ΓÇ£Create NewΓÇ¥ to add one."}
         </p>
       ) : (
         <div className="overflow-x-auto">
@@ -365,22 +491,22 @@ export function OpportunityTable({
                     {record.platform.name}
                   </td>
                   <td className="py-3 pr-4 text-slate-400">
-                    {record.aiLabName || "—"}
+                    {record.aiLabName || "ΓÇö"}
                   </td>
                   <td className="py-3 pr-4 text-slate-300">
                     {salaryLabel(record)}
                   </td>
                   <td className="py-3 pr-4 text-slate-400">
-                    {tagsLabel(record.tags) || "—"}
+                    {tagsLabel(record.tags) || "ΓÇö"}
                   </td>
                   <td className="py-3 text-right">
                     <button
                       type="button"
-                      onClick={() => void share(record)}
+                      onClick={() => void openShareModal(record)}
                       disabled={sharingId === record.id}
                       className="mr-3 text-sm font-semibold text-emerald-400 hover:text-emerald-300 disabled:opacity-60"
                     >
-                      {sharingId === record.id ? "Sharing…" : "Share"}
+                      {sharingId === record.id ? "Sharing…" : "Share to Socials"}
                     </button>
                     <button
                       type="button"
@@ -430,6 +556,94 @@ export function OpportunityTable({
           </div>
         </div>
       )}
+
+      <Modal
+        open={shareModalOpen}
+        title={shareTarget ? `Share "${shareTarget.title}"` : "Share to socials"}
+        onClose={closeShareModal}
+      >
+        <div className="flex flex-col gap-4">
+          {shareStatus && (
+            <div className="rounded-xl border border-slate-700 bg-slate-900/40 px-4 py-3 text-sm text-slate-300">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span>
+                  Today: <span className="font-semibold text-white">{shareStatus.todayCount}/{shareStatus.recommendedDailyShares}</span> recommended shares
+                </span>
+                {shareStatus.lastSharedAt && (
+                  <span className="text-amber-300">
+                    Last shared: {new Date(shareStatus.lastSharedAt).toLocaleString()}
+                  </span>
+                )}
+              </div>
+              {shareStatus.withinCooldown && (
+                <p className="mt-2 text-amber-300">
+                  Cooldown: this job was shared recently. Wait about {shareStatus.cooldownRemainingMinutes} min to avoid burst-posting.
+                </p>
+              )}
+              {shareStatus.sharedBefore && !shareStatus.withinCooldown && (
+                <p className="mt-2 text-amber-300">This job has been shared before. Double-check before sending again.</p>
+              )}
+            </div>
+          )}
+
+          {shareLoading && !shareDraft ? (
+            <p className="text-sm text-slate-400">Generating draft…</p>
+          ) : shareDraft ? (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs uppercase tracking-wide text-slate-500">
+                  Style: <span className="text-slate-300">{shareDraft.templateLabel}</span>
+                </p>
+                <button type="button" onClick={() => void shuffleShareDraft()} disabled={shareLoading || shareSending} className={subtleBtn}>
+                  {shareLoading ? "Shuffling…" : "Shuffle style"}
+                </button>
+              </div>
+
+              <label className="flex items-center gap-2 text-sm font-medium text-slate-200">
+                <input type="checkbox" checked={shareToLinkedin} onChange={(e) => setShareToLinkedin(e.target.checked)} />
+                LinkedIn draft
+              </label>
+              <textarea
+                value={shareDraft.linkedinText}
+                onChange={(e) => setShareDraft((prev) => prev ? { ...prev, linkedinText: e.target.value } : prev)}
+                rows={7}
+                className={inputClass}
+                disabled={!shareToLinkedin}
+              />
+              <p className="text-xs text-slate-500">{shareDraft.linkedinText.length} characters</p>
+
+              <label className="flex items-center gap-2 text-sm font-medium text-slate-200">
+                <input type="checkbox" checked={shareToX} onChange={(e) => setShareToX(e.target.checked)} />
+                X draft
+              </label>
+              <textarea
+                value={shareDraft.xText}
+                onChange={(e) => setShareDraft((prev) => prev ? { ...prev, xText: e.target.value } : prev)}
+                rows={5}
+                className={inputClass}
+                disabled={!shareToX}
+              />
+              <div className="flex items-center justify-between gap-3 text-xs">
+                <span className={shareDraft.xText.length > 260 ? "text-red-400" : "text-slate-500"}>
+                  {shareDraft.xText.length}/260 characters
+                </span>
+                {shareDraft.xText.length > 260 && <span className="text-red-400">X draft is over 260 characters.</span>}
+              </div>
+
+              <div className="flex gap-3">
+                <button type="button" onClick={() => void sendShare(false)} disabled={shareSending || shareLoading} className={primaryBtn}>
+                  {shareSending ? "Sending…" : "Send to Make"}
+                </button>
+                <button type="button" onClick={closeShareModal} disabled={shareSending} className={subtleBtn}>
+                  Cancel
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="text-sm text-red-400">Could not load a draft.</p>
+          )}
+        </div>
+      </Modal>
 
       <Modal
         open={modalOpen}
@@ -484,7 +698,7 @@ export function OpportunityTable({
                 type="url"
                 value={form.affiliateUrl}
                 onChange={setField("affiliateUrl")}
-                placeholder="https://…"
+                placeholder="https://ΓÇª"
                 className={inputClass}
               />
             </label>
@@ -601,7 +815,7 @@ export function OpportunityTable({
 
           <div className="flex gap-3">
             <button type="submit" disabled={busy} className={primaryBtn}>
-              {busy ? "Saving…" : editing ? "Save changes" : "Create opportunity"}
+              {busy ? "SavingΓÇª" : editing ? "Save changes" : "Create opportunity"}
             </button>
             <button
               type="button"

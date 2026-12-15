@@ -33,6 +33,7 @@ model JobOffer {
 
   savedBy   SavedOpportunity[]
   appliedBy AppliedOpportunity[]
+  socialShareLogs SocialShareLog[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -382,3 +383,19 @@ model Region {
 
   @@map("regions")
 }
+
+model SocialShareLog {
+  id            String   @id @default(cuid())
+  opportunityId String   @map("opportunity_id")
+  channel       String
+  templateId    String?  @map("template_id")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  opportunity JobOffer @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([opportunityId])
+  @@index([createdAt])
+  @@map("social_share_logs")
+}
+
