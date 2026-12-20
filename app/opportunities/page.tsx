@@ -7,6 +7,9 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 
+const OPPORTUNITIES_DESCRIPTION =
+  "Browse curated remote AI opportunities in model evaluation, data annotation, RLHF, multilingual data quality, and prompt engineering from trusted platforms.";
+
 export async function generateMetadata({
   searchParams: sp,
 }: {
@@ -19,7 +22,20 @@ export async function generateMetadata({
 
   return {
     title: "AI Opportunities",
+    description: OPPORTUNITIES_DESCRIPTION,
     alternates: { canonical: "/opportunities" },
+    openGraph: {
+      title: "AI Opportunities | Ameel AI",
+      description: OPPORTUNITIES_DESCRIPTION,
+      url: "/opportunities",
+      type: "website",
+      siteName: "Ameel AI",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "AI Opportunities | Ameel AI",
+      description: OPPORTUNITIES_DESCRIPTION,
+    },
     ...(hasQueryParams
       ? { robots: { index: false, follow: true } }
       : {}),

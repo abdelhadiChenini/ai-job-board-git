@@ -2,9 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import ContactForm from "./ContactForm";
 
+const CONTACT_DESCRIPTION =
+  "Contact the Ameel AI team about listings, partnerships, expert profiles, or hiring vetted AI talent. We typically reply within 24 hours.";
+
 export const metadata: Metadata = {
   title: "Contact Us",
+  description: CONTACT_DESCRIPTION,
   alternates: { canonical: "/contact" },
+  openGraph: {
+    title: "Contact Us | Ameel AI",
+    description: CONTACT_DESCRIPTION,
+    url: "/contact",
+    type: "website",
+    siteName: "Ameel AI",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Contact Us | Ameel AI",
+    description: CONTACT_DESCRIPTION,
+  },
 };
 
 const directContacts = [

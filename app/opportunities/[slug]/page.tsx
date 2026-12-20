@@ -15,12 +15,21 @@ import { ShareJobButton } from "./ShareJobButton";
 import { NewsletterForm } from "./NewsletterForm";
 import { OpportunityActions } from "./OpportunityActions";
 import SafeImage from "@/components/SafeImage";
+import {
+  FALLBACK_LOGO_URL,
+  SITE_NAME,
+  SITE_URL,
+} from "@/lib/agent";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ slug: string }> };
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
+const BASE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  process.env.NEXT_PUBLIC_APP_URL ||
+  SITE_URL
+).replace(/\/+$/, "");
 const OPPORTUNITY_EXPIRED_AFTER_DAYS = 60;
 
 function isExpiredOpportunity(job: { datePosted: Date | null; createdAt: Date }): boolean {
@@ -49,8 +58,8 @@ export async function generateMetadata({ params: p }: Params): Promise<Metadata>
 
   // Prefer the hiring platform's logo (e.g. the Turing or Micro1 Cloudinary
   // asset); fall back to the site-wide Ameelai logo when it has none.
-  const image = job.platform.logoUrl || siteLogo || undefined;
-  const images = image ? [image] : undefined;
+  const image = job.platform.logoUrl || siteLogo || FALLBACK_LOGO_URL;
+  const images = [image];
   const expired = isExpiredOpportunity(job);
 
   return {
@@ -64,6 +73,7 @@ export async function generateMetadata({ params: p }: Params): Promise<Metadata>
       description,
       type: "website",
       url,
+      siteName: SITE_NAME,
       images,
     },
     twitter: {
@@ -250,7 +260,7 @@ function buildJsonLd(
   const postedAt = job.datePosted ?? job.createdAt;
   const postedDate = postedAt.toISOString().slice(0, 10);
   const validThrough = new Date(
-    postedAt.getTime() + 30 * 24 * 60 * 60 * 1000,
+    postedAt.getTime() + OPPORTUNITY_EXPIRED_AFTER_DAYS * 24 * 60 * 60 * 1000,
   )
     .toISOString()
     .slice(0, 10);
@@ -292,7 +302,24 @@ function buildJsonLd(
         }
       : {}),
     ...(salary ? { baseSalary: salary } : {}),
-    ...(SITE_URL ? { url: `${SITE_URL}${path}` } : {}),
+    url: `${BASE_URL}${path}`,
+  };
+}
+
+function breadcrumbJsonLd(title: string, path: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: `${BASE_URL}/` },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Opportunities",
+        item: `${BASE_URL}/opportunities`,
+      },
+      { "@type": "ListItem", position: 3, name: title, item: `${BASE_URL}${path}` },
+    ],
   };
 }
 
@@ -353,6 +380,15 @@ async function fetchRelatedAndTrending(job: JobRow) {
     }),
   ]);
   return { related, trending };
+}
+
+async function fetchRelatedGuides() {
+  return prisma.blogPost.findMany({
+    where: { published: true },
+    select: { slug: true, title: true, excerpt: true },
+    orderBy: { publishedAt: "desc" },
+    take: 3,
+  });
 }
 
 function toTagList(tags: unknown): string[] {
@@ -416,8 +452,15 @@ export default async function OpportunityPage({ params: p }: Params) {
     notFound();
   }
 
-  const jsonLd = buildJsonLd(job, `/opportunities/${job.slug}`);
-  const { related, trending } = await fetchRelatedAndTrending(job);
+  const path = `/opportunities/${job.slug}`;
+  const jsonLd = [
+    buildJsonLd(job, path),
+    breadcrumbJsonLd(job.title, path),
+  ];
+  const [{ related, trending }, guides] = await Promise.all([
+    fetchRelatedAndTrending(job),
+    fetchRelatedGuides(),
+  ]);
   const location = job.region?.trim() || "Global";
   const guide = buildApplicationGuide(job);
 
@@ -482,12 +525,19 @@ export default async function OpportunityPage({ params: p }: Params) {
 
       <section className="full-bleed w-full border-b border-slate-800 bg-slate-950 py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-12 lg:px-20">
-          <Link
-            href="/opportunities"
-            className="mb-6 inline-block text-sm text-blue-400 hover:text-blue-300"
-          >
-            ← Back to opportunities
-          </Link>
+          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-slate-400">
+            <ol className="flex flex-wrap items-center gap-2">
+              <li><Link href="/" className="hover:text-white">Home</Link></li>
+              <li aria-hidden="true">/</li>
+              <li>
+                <Link href="/opportunities" className="hover:text-white">
+                  Opportunities
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li className="text-slate-200" aria-current="page">{job.title}</li>
+            </ol>
+          </nav>
 
           <div className="flex items-start gap-5">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-800 bg-slate-900 p-2">
@@ -574,6 +624,46 @@ export default async function OpportunityPage({ params: p }: Params) {
                 contact@ameelai.com
               </a>.
             </p>
+          </section>
+
+          <section className="mt-8 rounded-2xl border border-slate-800 bg-slate-900/30 p-8">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-slate-100">Related Guides</h2>
+                <p className="mt-2 text-sm text-slate-400">
+                  Practical reads to help you prepare and apply with confidence.
+                </p>
+              </div>
+              <Link href="/blog" className="text-sm font-semibold text-blue-400 hover:text-blue-300">
+                View all guides →
+              </Link>
+            </div>
+            {guides.length === 0 ? (
+              <p className="mt-5 text-sm text-slate-400">
+                More guides are on the way. Browse the{" "}
+                <Link href="/blog" className="text-blue-400 hover:text-blue-300">
+                  Ameel AI blog
+                </Link>
+                .
+              </p>
+            ) : (
+              <div className="mt-6 grid gap-4 sm:grid-cols-3">
+                {guides.map((guidePost) => (
+                  <Link
+                    key={guidePost.slug}
+                    href={`/blog/${guidePost.slug}`}
+                    className="rounded-xl border border-slate-800 bg-slate-950/40 p-5 transition-colors hover:border-slate-600"
+                  >
+                    <h3 className="text-sm font-semibold text-slate-100">
+                      {guidePost.title}
+                    </h3>
+                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-400">
+                      {guidePost.excerpt}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            )}
           </section>
         </div>
 

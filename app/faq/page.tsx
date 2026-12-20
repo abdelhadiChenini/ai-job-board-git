@@ -3,9 +3,25 @@ import { prisma } from "@/lib/prisma";
 import FaqAccordion from "@/components/FaqAccordion";
 import { DEFAULT_FAQ, parseFaqContent } from "@/lib/faq";
 
+const FAQ_DESCRIPTION =
+  "Answers to common questions about finding remote AI work, applying to opportunities, expert profiles, listings, and hiring on Ameel AI.";
+
 export const metadata: Metadata = {
   title: "Frequently Asked Questions",
+  description: FAQ_DESCRIPTION,
   alternates: { canonical: "/faq" },
+  openGraph: {
+    title: "Frequently Asked Questions | Ameel AI",
+    description: FAQ_DESCRIPTION,
+    url: "/faq",
+    type: "website",
+    siteName: "Ameel AI",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Frequently Asked Questions | Ameel AI",
+    description: FAQ_DESCRIPTION,
+  },
 };
 
 export const dynamic = "force-dynamic";

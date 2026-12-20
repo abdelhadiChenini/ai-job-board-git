@@ -1,11 +1,28 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import PlatformCard from "@/app/components/PlatformCard";
 import { prisma } from "@/lib/prisma";
 import { safeRead } from "@/lib/safeQuery";
 
+const PLATFORMS_DESCRIPTION =
+  "Discover AI work platforms, compare what they focus on, and find trusted remote opportunities in evaluation, annotation, RLHF, and multilingual data quality.";
+
 export const metadata: Metadata = {
   title: "AI Platforms",
+  description: PLATFORMS_DESCRIPTION,
   alternates: { canonical: "/platforms" },
+  openGraph: {
+    title: "AI Platforms | Ameel AI",
+    description: PLATFORMS_DESCRIPTION,
+    url: "/platforms",
+    type: "website",
+    siteName: "Ameel AI",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "AI Platforms | Ameel AI",
+    description: PLATFORMS_DESCRIPTION,
+  },
 };
 
 export const revalidate = 60;
@@ -30,26 +47,47 @@ function collectTags(offers: { tags: unknown }[]): string[] {
 }
 
 export default async function PlatformsPage() {
-  const platforms = await safeRead(
-    "platforms list",
-    () =>
-      prisma.aIPlatform.findMany({
-        select: {
-          id: true,
-          name: true,
-          slug: true,
-          websiteUrl: true,
-          description: true,
-          logoUrl: true,
-          jobOffers: { select: { tags: true } },
-        },
-        orderBy: { name: "asc" },
-      }),
-    [],
-  );
+  const [platforms, guides] = await Promise.all([
+    safeRead(
+      "platforms list",
+      () =>
+        prisma.aIPlatform.findMany({
+          select: {
+            id: true,
+            name: true,
+            slug: true,
+            websiteUrl: true,
+            description: true,
+            logoUrl: true,
+            jobOffers: { select: { tags: true } },
+          },
+          orderBy: { name: "asc" },
+        }),
+      [],
+    ),
+    safeRead(
+      "platform related guides",
+      () =>
+        prisma.blogPost.findMany({
+          where: { published: true },
+          select: { slug: true, title: true, excerpt: true },
+          orderBy: { publishedAt: "desc" },
+          take: 3,
+        }),
+      [],
+    ),
+  ]);
 
   return (
     <>
+      <nav aria-label="Breadcrumb" className="mx-auto max-w-7xl px-4 pb-4 text-sm text-slate-400 sm:px-6 md:px-12 lg:px-20">
+        <ol className="flex items-center gap-2">
+          <li><Link href="/" className="hover:text-white">Home</Link></li>
+          <li aria-hidden="true">/</li>
+          <li className="text-slate-200" aria-current="page">Platforms</li>
+        </ol>
+      </nav>
+
       <section className="full-bleed relative w-full overflow-hidden bg-slate-950 py-16 sm:py-20">
         <div
           className="pointer-events-none absolute inset-0"
@@ -128,6 +166,51 @@ export default async function PlatformsPage() {
                   logoUrl={platform.logoUrl}
                   featured={index === 0}
                 />
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="full-bleed w-full border-t border-slate-800 bg-slate-950 py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-12 lg:px-20">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-3xl font-bold tracking-tight text-slate-100">
+                Guides for working with AI platforms
+              </h2>
+              <p className="mt-3 max-w-2xl text-slate-400">
+                Learn how to evaluate platforms, prepare profiles, and apply for
+                remote AI projects with confidence.
+              </p>
+            </div>
+            <Link href="/blog" className="text-sm font-semibold text-blue-400 hover:text-blue-300">
+              Visit the blog →
+            </Link>
+          </div>
+          {guides.length === 0 ? (
+            <p className="mt-8 text-sm text-slate-400">
+              Guides are being prepared. Check the{" "}
+              <Link href="/blog" className="text-blue-400 hover:text-blue-300">
+                Ameel AI blog
+              </Link>{" "}
+              soon.
+            </p>
+          ) : (
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
+              {guides.map((guide) => (
+                <Link
+                  key={guide.slug}
+                  href={`/blog/${guide.slug}`}
+                  className="rounded-2xl border border-slate-800 bg-slate-900/40 p-6 transition-colors hover:border-slate-700"
+                >
+                  <h3 className="text-lg font-semibold text-slate-100">
+                    {guide.title}
+                  </h3>
+                  <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-slate-400">
+                    {guide.excerpt}
+                  </p>
+                </Link>
               ))}
             </div>
           )}

@@ -1,18 +1,33 @@
-﻿const ROBOTS_TXT = `User-agent: *
+﻿import { SITE_URL } from "@/lib/agent";
+
+const baseUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  process.env.NEXT_PUBLIC_APP_URL ||
+  SITE_URL
+).replace(/\/+$/, "");
+
+const disallows = [
+  "Disallow: /dashboard/",
+  "Disallow: /api/",
+  "Disallow: /experts/*",
+].join("\n");
+
+const ROBOTS_TXT = `User-agent: *
 Allow: /
+${disallows}
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: Mediapartners-Google
 Allow: /
+${disallows}
+Content-Signal: search=yes, ai-input=yes, ai-train=no
 
 User-agent: Googlebot
 Allow: /
-
-Disallow: /dashboard/
-Disallow: /api/
-Disallow: /experts/*
+${disallows}
 Content-Signal: search=yes, ai-input=yes, ai-train=no
 
-Sitemap: https://ameelai.com/sitemap.xml
+Sitemap: ${baseUrl}/sitemap.xml
 `;
 
 export function GET() {
