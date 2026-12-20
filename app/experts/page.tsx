@@ -8,10 +8,23 @@ import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { EXPERTS_PAGE_SIZE, compareExperts } from "@/lib/experts";
 
-export const metadata: Metadata = {
-  title: "AI Experts Directory",
-  alternates: { canonical: "/experts" },
-};
+export async function generateMetadata({
+  searchParams: sp,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const searchParams = await sp;
+  const hasQueryParams = Object.values(searchParams).some((value) => {
+    if (Array.isArray(value)) return value.some((v) => v.trim() !== "");
+    return typeof value === "string" && value.trim() !== "";
+  });
+
+  return {
+    title: "AI Experts Directory",
+    alternates: { canonical: "/experts" },
+    ...(hasQueryParams ? { robots: { index: false, follow: true } } : {}),
+  };
+}
 
 export const revalidate = 60;
 

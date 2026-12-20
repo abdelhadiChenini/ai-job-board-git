@@ -44,9 +44,9 @@ const SETTING_KEYS = [
 ] as const;
 
 const FALLBACKS: Record<string, string> = {
-  site_title: "AI Job Board",
+  site_title: "Ameel AI",
   site_description:
-    "Connecting AI labs and platforms with vetted experts for model evaluation, data annotation and quality work.",
+    "Ameel AI curates vetted remote AI opportunities in evaluation, annotation, and data quality from trusted platforms.",
 };
 
 type Column = { title: string; links: { label: string; href: string }[] };
@@ -118,7 +118,6 @@ export async function Footer() {
         { label: "Log in", href: "/login" },
         { label: "Create Free Account", href: "/signup" },
         { label: "Settings", href: "/dashboard" },
-        { label: "Privacy Policy", href: "/privacy-policy" },
       ],
     },
   ];
@@ -127,7 +126,7 @@ export async function Footer() {
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },
     { label: "Terms", href: "/terms" },
-    { label: "Privacy", href: "/privacy-policy" },
+    { label: "Privacy", href: "/privacy" },
   ];
 
   return (

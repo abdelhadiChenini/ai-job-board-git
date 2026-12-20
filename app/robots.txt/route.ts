@@ -1,5 +1,12 @@
-const ROBOTS_TXT = `User-agent: *
+﻿const ROBOTS_TXT = `User-agent: *
 Allow: /
+
+User-agent: Mediapartners-Google
+Allow: /
+
+User-agent: Googlebot
+Allow: /
+
 Disallow: /dashboard/
 Disallow: /api/
 Disallow: /experts/*

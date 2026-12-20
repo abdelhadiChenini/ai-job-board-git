@@ -8,14 +8,12 @@ import { safeRead } from "@/lib/safeQuery";
 import {
   canApplyToJob,
   formatUnlockCountdown,
-  getEarlyAccessUnlockAt,
   type ApplyBlockInfo,
 } from "@/lib/subscription";
 import JobCard from "@/app/components/JobCard";
 import { ShareJobButton } from "./ShareJobButton";
 import { NewsletterForm } from "./NewsletterForm";
 import { OpportunityActions } from "./OpportunityActions";
-import ProLockedNotice from "@/components/ProLockedNotice";
 import SafeImage from "@/components/SafeImage";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +21,13 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ slug: string }> };
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "");
+const OPPORTUNITY_EXPIRED_AFTER_DAYS = 60;
+
+function isExpiredOpportunity(job: { datePosted: Date | null; createdAt: Date }): boolean {
+  const postedAt = job.datePosted ?? job.createdAt;
+  const expiresAt = new Date(postedAt.getTime() + OPPORTUNITY_EXPIRED_AFTER_DAYS * 24 * 60 * 60 * 1000);
+  return Date.now() > expiresAt.getTime();
+}
 
 export async function generateMetadata({ params: p }: Params): Promise<Metadata> {
   const params = await p;
@@ -46,12 +51,14 @@ export async function generateMetadata({ params: p }: Params): Promise<Metadata>
   // asset); fall back to the site-wide Ameelai logo when it has none.
   const image = job.platform.logoUrl || siteLogo || undefined;
   const images = image ? [image] : undefined;
+  const expired = isExpiredOpportunity(job);
 
   return {
     title,
     description,
     keywords: toTagList(job.tags),
     alternates: { canonical: url },
+    ...(expired ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title,
       description,
@@ -352,6 +359,55 @@ function toTagList(tags: unknown): string[] {
   return Array.isArray(tags) ? tags.map((tag) => String(tag)) : [];
 }
 
+type FaqItem = { question: string; answer: string };
+
+function buildApplicationGuide(job: {
+  title: string;
+  category: string | null;
+  region: string | null;
+  jobLocationType: string;
+  platform: { name: string };
+}): { intro: string; items: FaqItem[] } {
+  const category = (job.category ?? "").toLowerCase();
+  const location = job.region?.trim() || "your region";
+  const workType = job.jobLocationType || "Remote";
+
+  const categoryFocus =
+    category.includes("code") || category.includes("engineer")
+      ? "Prepare code samples or a GitHub profile that shows clean, well-documented work in the languages listed for this role."
+      : category.includes("ling") || category.includes("translat") || category.includes("language")
+        ? "Highlight language proficiency, locale expertise, and any prior translation, evaluation, or localization work."
+        : category.includes("data") || category.includes("annot")
+          ? "Show attention to detail with examples of labeling, data quality, or guideline-following work, and be ready for a short task."
+          : category.includes("design")
+            ? "Prepare a portfolio that demonstrates relevant design work, clear rationale, and comfort with feedback loops."
+            : category.includes("evaluat") || category.includes("rlhf") || category.includes("quality")
+              ? "Be ready to demonstrate careful judgment, guideline adherence, and clear written feedback on model outputs."
+              : "Highlight relevant domain experience, strong written communication, and your ability to follow project guidelines reliably.";
+
+  return {
+    intro: `Practical guidance for applying to ${job.title} on ${job.platform.name} through Ameel AI. Listings on Ameel AI are reviewed for source clarity and relevance before publishing.`,
+    items: [
+      {
+        question: "How does Ameel AI vet this opportunity?",
+        answer: `Ameel AI reviews listings for a clear source, role details, and a legitimate application path. This ${job.category ? `${job.category} ` : ""}opportunity is listed from ${job.platform.name} with the key details shown on this page so you can decide if it fits your skills.`,
+      },
+      {
+        question: "What should I prepare before applying?",
+        answer: `${categoryFocus} Keep your resume or profile up to date and tailor it to the requirements in the description above.`,
+      },
+      {
+        question: "Where and how do I apply?",
+        answer: `Applications for this role are completed on ${job.platform.name}. Use the "Apply" action on this page to go to the official application flow. Ameel AI does not collect applications on behalf of the hiring platform.`,
+      },
+      {
+        question: "Is this role remote and who can apply?",
+        answer: `Work type: ${workType}. Location/region: ${location}. Always confirm eligibility, language requirements, and availability on the hiring platform before applying, as requirements can vary by project.`,
+      },
+    ],
+  };
+}
+
 export default async function OpportunityPage({ params: p }: Params) {
   const params = await p;
   const job = await fetchJob(params.slug);
@@ -360,10 +416,10 @@ export default async function OpportunityPage({ params: p }: Params) {
     notFound();
   }
 
-  const tags = toTagList(job.tags);
   const jsonLd = buildJsonLd(job, `/opportunities/${job.slug}`);
   const { related, trending } = await fetchRelatedAndTrending(job);
   const location = job.region?.trim() || "Global";
+  const guide = buildApplicationGuide(job);
 
   const session = await getServerSession(authOptions);
   const viewerId = session?.user?.id;
@@ -414,26 +470,6 @@ export default async function OpportunityPage({ params: p }: Params) {
             };
     }
   }
-
-  const loginHref = `/login?callbackUrl=${encodeURIComponent(
-    `/opportunities/${job.slug}`,
-  )}`;
-
-  // A signed-out visitor has no tier to test, but they must not be able to walk
-  // around the early-access window by staying logged out — the window is a
-  // property of the opportunity, not of who is looking. Resolve the window on
-  // its own and ask them to authenticate; from there their real Free/Pro tier is
-  // what decides, which is exactly the answer the gate would have given.
-  const now = new Date();
-  const anonymousUnlockAt = getEarlyAccessUnlockAt(job);
-  const anonymousEarlyAccess: ApplyBlockInfo | null =
-    now.getTime() < anonymousUnlockAt.getTime()
-      ? {
-          reason: "early_access",
-          unlocksAt: anonymousUnlockAt.toISOString(),
-          countdown: formatUnlockCountdown(anonymousUnlockAt, now),
-        }
-      : null;
 
   return (
     <div>
@@ -508,9 +544,36 @@ export default async function OpportunityPage({ params: p }: Params) {
               />
             ) : (
               <div className="max-w-none space-y-6 whitespace-pre-line leading-relaxed text-slate-300">
-                {job.description || "This opportunity is hiring now — apply to learn more."}
+                {job.description || "This opportunity is hiring now. Apply to learn more."}
               </div>
             )}
+          </section>
+
+          <section className="mt-8 rounded-2xl border border-slate-800 bg-slate-900/30 p-8">
+            <h2 className="text-xl font-bold text-slate-100">Application &amp; Preparation Guide</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-400">{guide.intro}</p>
+            <div className="mt-6 space-y-3">
+              {guide.items.map((item) => (
+                <details
+                  key={item.question}
+                  className="group rounded-xl border border-slate-800 bg-slate-950/40 p-4"
+                >
+                  <summary className="cursor-pointer list-none font-semibold text-slate-100 marker:content-none">
+                    <span className="flex items-center justify-between gap-4">
+                      <span>{item.question}</span>
+                      <span aria-hidden="true" className="text-slate-500 transition-transform group-open:rotate-45">+</span>
+                    </span>
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-slate-300">{item.answer}</p>
+                </details>
+              ))}
+            </div>
+            <p className="mt-6 text-xs text-slate-500">
+              Need help? Contact us at{" "}
+              <a href="mailto:contact@ameelai.com" className="font-medium text-blue-400 hover:text-blue-300">
+                contact@ameelai.com
+              </a>.
+            </p>
           </section>
         </div>
 
