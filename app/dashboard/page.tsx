@@ -98,7 +98,7 @@ export default async function DashboardPage() {
     },
   } as const;
 
-  const [savedRows, appliedRows] = await Promise.all([
+  const [savedRows, appliedRows, badges, languages, recentAttempts] = await Promise.all([
     prisma.savedOpportunity.findMany({
       where: { userId: session.user.id },
       select: {
@@ -115,7 +115,35 @@ export default async function DashboardPage() {
       },
       orderBy: { createdAt: "desc" },
     }),
+    prisma.verificationBadge.findMany({
+      where: { userId: session.user.id },
+      orderBy: { issuedAt: "desc" },
+    }),
+    prisma.expertLanguage.findMany({
+      where: { userId: session.user.id },
+      orderBy: { createdAt: "asc" },
+      select: { language: true, dialect: true, proficiency: true },
+    }),
+    prisma.assessmentAttempt.findMany({
+      where: { userId: session.user.id, status: { in: ["FLAGGED", "APPEALED"] } },
+      select: { status: true },
+      take: 1,
+    }),
   ]);
+
+  const topVetted = badges.some((badge) => badge.topVetted || badge.score >= 90);
+  const verificationLabel =
+    badges.length > 0
+      ? "Assessment Verified"
+      : recentAttempts.length > 0
+        ? "Pending Review"
+        : "Unverified";
+  const verificationTone =
+    badges.length > 0
+      ? "bg-emerald-500/15 text-emerald-400"
+      : recentAttempts.length > 0
+        ? "bg-amber-500/15 text-amber-400"
+        : "bg-slate-500/15 text-slate-300";
 
   const savedJobs = savedRows.map((row) => ({
     ...row.opportunity,
@@ -177,15 +205,28 @@ export default async function DashboardPage() {
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
               Verification Status
             </p>
-            <span
-              className={`mt-3 inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold ${
-                verified
-                  ? "bg-emerald-500/15 text-emerald-400"
-                  : "bg-amber-500/15 text-amber-400"
-              }`}
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span
+                className={`inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-semibold ${verificationTone}`}
+              >
+                {verificationLabel}
+              </span>
+              {topVetted && (
+                <span className="inline-flex items-center rounded-full bg-amber-400/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-amber-300 ring-1 ring-inset ring-amber-400/40">
+                  Top Vetted
+                </span>
+              )}
+            </div>
+            <p className="mt-2 text-xs text-slate-400">
+              {badges.length} earned badge{badges.length === 1 ? "" : "s"}
+              {verified ? " · manual review approved" : ""}
+            </p>
+            <Link
+              href="/dashboard/assessments"
+              className="mt-3 inline-flex items-center justify-center rounded-full bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-blue-500"
             >
-              {verified ? "Verified Expert" : "Pending Review"}
-            </span>
+              Take an available test
+            </Link>
           </div>
 
           <div className="rounded-2xl border border-slate-800 bg-slate-900/40 p-5">
@@ -237,6 +278,7 @@ export default async function DashboardPage() {
               skills,
               bio: profile?.bio ?? "",
               availability: profile?.availability ?? "Not Looking",
+              expertLanguages: languages,
             }}
           />
         </div>
@@ -255,7 +297,7 @@ export default async function DashboardPage() {
               Profile Overview
             </h2>
 
-            {country || skills.length > 0 ? (
+            {country || skills.length > 0 || languages.length > 0 || badges.length > 0 ? (
               <div className="mt-4 flex flex-col gap-4">
                 {country && (
                   <div>
@@ -286,6 +328,47 @@ export default async function DashboardPage() {
                     </p>
                   )}
                 </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    Languages &amp; Dialects
+                  </p>
+                  {languages.length > 0 ? (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {languages.map((entry) => (
+                        <span
+                          key={`${entry.language}-${entry.dialect ?? ""}`}
+                          className="rounded-full bg-emerald-600/15 px-2.5 py-1 text-xs font-semibold text-emerald-400"
+                        >
+                          {entry.language}
+                          {entry.dialect ? ` (${entry.dialect})` : ""} · {entry.proficiency}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-sm text-slate-500">
+                      No languages added yet.
+                    </p>
+                  )}
+                </div>
+                {badges.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Verification Badges
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {badges.map((badge) => (
+                        <span
+                          key={badge.id}
+                          className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300"
+                        >
+                          ✓ {badge.label}
+                          <span className="text-emerald-500/80">{badge.score}</span>
+                          {badge.topVetted && <span className="text-amber-300">★</span>}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <p className="mt-3 text-sm text-slate-400">

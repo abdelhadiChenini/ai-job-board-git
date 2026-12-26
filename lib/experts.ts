@@ -29,6 +29,8 @@ export type ExpertOrderingProfile = {
   youtube: string | null;
   updatedAt: Date;
   createdAt: Date;
+  badgeCount?: number;
+  topVetted?: boolean;
   user: {
     isFeatured: boolean;
     plan: string | null;
@@ -104,10 +106,20 @@ export function getExpertTier(expert: ExpertOrderingProfile): ExpertTier {
  * `createdAt` and the curated featured flag break remaining ties so the order
  * is stable from page to page.
  */
+function verificationRank(expert: ExpertOrderingProfile): number {
+  if (!expert.badgeCount || expert.badgeCount <= 0) return 2;
+  return expert.topVetted ? 0 : 1;
+}
+
 export function compareExperts(
   a: ExpertOrderingProfile,
   b: ExpertOrderingProfile,
 ): number {
+  const verificationDiff = verificationRank(a) - verificationRank(b);
+  if (verificationDiff !== 0) {
+    return verificationDiff;
+  }
+
   const tierDiff = getExpertTier(a) - getExpertTier(b);
   if (tierDiff !== 0) {
     return tierDiff;

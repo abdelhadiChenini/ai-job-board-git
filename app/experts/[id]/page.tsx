@@ -49,16 +49,39 @@ function GithubIcon(props: { className?: string }) {
   );
 }
 
+const specialistInclude = {
+  user: {
+    select: {
+      email: true,
+      expertLanguages: {
+        select: { language: true, dialect: true, proficiency: true },
+      },
+      verificationBadges: {
+        orderBy: { issuedAt: "desc" },
+        select: {
+          id: true,
+          label: true,
+          targetType: true,
+          targetKey: true,
+          score: true,
+          topVetted: true,
+          issuedAt: true,
+        },
+      },
+    },
+  },
+} as const;
+
 const getExpert = cache(async (id: string) => {
   const byId = await prisma.expertProfile.findUnique({
     where: { id },
-    include: { user: { select: { email: true } } },
+    include: specialistInclude,
   });
   return (
     byId ??
     (await prisma.expertProfile.findUnique({
       where: { userId: id },
-      include: { user: { select: { email: true } } },
+      include: specialistInclude,
     }))
   );
 });
@@ -216,6 +239,30 @@ export default async function ExpertProfilePage({ params: p }: Params) {
             </section>
           )}
 
+          {profile.user.verificationBadges.length > 0 && (
+            <section className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-6 sm:p-8">
+              <h2 className="text-2xl font-bold tracking-tight text-white">
+                Verified Skills & Languages
+              </h2>
+              <p className="mt-1 text-sm text-slate-400">
+                Earned through ameelai.com&apos;s asynchronous assessments.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {profile.user.verificationBadges.map((badge) => (
+                  <span
+                    key={badge.id}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300"
+                  >
+                    <span aria-hidden="true">✓</span>
+                    {badge.targetType === "LANGUAGE" ? "Language" : "Skill"}: {badge.label}
+                    <span className="text-emerald-400/80">{badge.score}%</span>
+                    {badge.topVetted && <span className="text-amber-300">★ Top Vetted</span>}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
+
           {(skills.length > 0 || expertise.length > 0) && (
             <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:p-8">
               <h2 className="text-2xl font-bold tracking-tight text-white">
@@ -258,12 +305,33 @@ export default async function ExpertProfilePage({ params: p }: Params) {
             </section>
           )}
 
-          {(profile.languages || profile.education || profile.certifications) && (
+          {(profile.languages ||
+            profile.user.expertLanguages.length > 0 ||
+            profile.education ||
+            profile.certifications) && (
             <section className="rounded-2xl border border-slate-800 bg-slate-900 p-6 sm:p-8">
               <h2 className="text-2xl font-bold tracking-tight text-white">
                 Qualifications
               </h2>
               <div className="mt-4 flex flex-col gap-5">
+                {profile.user.expertLanguages.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      Languages &amp; Dialects
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {profile.user.expertLanguages.map((entry) => (
+                        <span
+                          key={`${entry.language}-${entry.dialect ?? ""}`}
+                          className="rounded-full bg-white/5 px-3 py-1 text-xs text-slate-200"
+                        >
+                          {entry.language}
+                          {entry.dialect ? ` (${entry.dialect})` : ""} · {entry.proficiency}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {profile.languages && (
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">

@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { parseExpertLanguages, replaceExpertLanguages } from "@/lib/languages";
 
 const AVAILABLE_VALUES = ["Available for Work", "Not Looking"];
 
@@ -54,15 +55,22 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  const profile = await prisma.expertProfile.findUnique({
-    where: { userId: session.user.id },
-    select: {
-      hourlyRate: true,
-      skills: true,
-      bio: true,
-      availability: true,
-    },
-  });
+  const [profile, languages] = await Promise.all([
+    prisma.expertProfile.findUnique({
+      where: { userId: session.user.id },
+      select: {
+        hourlyRate: true,
+        skills: true,
+        bio: true,
+        availability: true,
+      },
+    }),
+    prisma.expertLanguage.findMany({
+      where: { userId: session.user.id },
+      orderBy: { createdAt: "asc" },
+      select: { language: true, dialect: true, proficiency: true },
+    }),
+  ]);
 
   const skills = Array.isArray(profile?.skills)
     ? profile.skills.filter((item): item is string => typeof item === "string")
@@ -74,6 +82,7 @@ export async function GET() {
       skills,
       bio: profile?.bio ?? "",
       availability: profile?.availability ?? "Not Looking",
+      expertLanguages: languages,
     },
   });
 }
@@ -132,6 +141,18 @@ export async function PUT(request: Request) {
     data.availability = String(b.availability);
   }
 
+  let expertLanguages: { language: string; dialect: string | null; proficiency: string }[] | undefined;
+  if ("expertLanguages" in b) {
+    const parsed = parseExpertLanguages(b.expertLanguages);
+    if (parsed === null) {
+      return NextResponse.json(
+        { error: "expertLanguages must be a list of valid language, dialect and proficiency entries." },
+        { status: 400 },
+      );
+    }
+    expertLanguages = parsed;
+  }
+
   const profile = await prisma.expertProfile.upsert({
     where: { userId: session.user.id },
     create: {
@@ -142,5 +163,9 @@ export async function PUT(request: Request) {
     update: data,
   });
 
-  return NextResponse.json({ profile });
+  if (expertLanguages) {
+    await replaceExpertLanguages(session.user.id, expertLanguages);
+  }
+
+  return NextResponse.json({ profile, expertLanguages });
 }

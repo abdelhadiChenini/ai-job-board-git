@@ -132,11 +132,117 @@ model User {
   planChangeLogs       PlanChangeLog[] @relation("PlanChangeSubject")
   planChangesPerformed PlanChangeLog[] @relation("PlanChangeActor")
   userProgress         UserProgress[]
+  expertLanguages      ExpertLanguage[]
+  assessmentAttempts   AssessmentAttempt[]
+  verificationBadges   VerificationBadge[]
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("users")
+}
+
+model ExpertLanguage {
+  id          String   @id @default(uuid())
+  userId      String   @map("user_id")
+  language    String
+  dialect     String?
+  proficiency String
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, language, dialect])
+  @@index([userId])
+  @@index([language, dialect])
+  @@map("expert_languages")
+}
+
+enum AssessmentTrackType {
+  ROLE
+  LANGUAGE
+}
+
+enum AssessmentStatus {
+  IN_PROGRESS
+  PASSED
+  FAILED
+  FLAGGED
+  APPEALED
+}
+
+enum BadgeTargetType {
+  SKILL
+  LANGUAGE
+}
+
+model AssessmentTrack {
+  id             String              @id @default(uuid())
+  slug           String              @unique
+  type           AssessmentTrackType
+  title          String
+  description    String              @db.Text
+  durationMinutes Int                @default(20) @map("duration_minutes")
+  passingScore   Int                 @default(75) @map("passing_score")
+  cooldownDays   Int                 @default(14) @map("cooldown_days")
+  questionsJson  Json                @default("[]") @map("questions_json")
+  active         Boolean             @default(true)
+
+  attempts AssessmentAttempt[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("assessment_tracks")
+}
+
+model AssessmentAttempt {
+  id              String           @id @default(uuid())
+  userId          String           @map("user_id")
+  trackId         String           @map("track_id")
+  language        String?
+  dialect         String?
+  status          AssessmentStatus @default(IN_PROGRESS)
+  score           Int?
+  integrityScore  Int?             @map("integrity_score")
+  tabSwitches     Int              @default(0) @map("tab_switches")
+  pasteFlags      Int              @default(0) @map("paste_flags")
+  avgLatencySec   Float?           @map("avg_latency_sec")
+  answersJson     Json             @default("[]") @map("answers_json")
+  audioUrl        String?          @db.LongText @map("audio_url")
+  audioDurationSec Int?            @map("audio_duration_sec")
+  feedbackJson    Json?            @map("feedback_json")
+  startedAt       DateTime         @default(now()) @map("started_at")
+  completedAt     DateTime?        @map("completed_at")
+
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track  AssessmentTrack  @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  badges VerificationBadge[]
+
+  @@index([userId, trackId])
+  @@index([status])
+  @@index([completedAt])
+  @@map("assessment_attempts")
+}
+
+model VerificationBadge {
+  id         String          @id @default(uuid())
+  userId     String          @map("user_id")
+  targetType BadgeTargetType @map("target_type")
+  targetKey  String          @map("target_key")
+  label      String
+  score      Int
+  topVetted  Boolean         @default(false) @map("top_vetted")
+  issuedAt   DateTime        @default(now()) @map("issued_at")
+  attemptId  String?         @map("attempt_id")
+
+  user    User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attempt AssessmentAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, targetType, targetKey])
+  @@index([userId])
+  @@index([targetType, targetKey])
+  @@map("verification_badges")
 }
 
 model PlanChangeLog {

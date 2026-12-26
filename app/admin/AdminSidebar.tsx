@@ -6,6 +6,7 @@ import { signOut } from "next-auth/react";
 
 const manageLinks = [
   { href: "/admin/analytics", label: "Analytics" },
+  { href: "/admin/reviews", label: "Assessment Reviews" },
   { href: "/admin/users", label: "Users" },
   { href: "/admin/subscriptions", label: "Subscriptions" },
   { href: "/admin/opportunities", label: "Opportunities" },

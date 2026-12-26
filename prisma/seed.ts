@@ -1,7 +1,8 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient, type Prisma, type AssessmentTrackType } from "@prisma/client";
 import { rubricCourseModules } from "./courseContent";
+import { LANGUAGES_AND_DIALECTS } from "../lib/assessments";
 
-const prisma = new PrismaClient();
+export const prisma = new PrismaClient();
 
 const platformData = [
   {
@@ -378,6 +379,476 @@ async function seedJobOffers() {
   }
 }
 
+const assessmentTrackSeeds: {
+  slug: string;
+  type: "ROLE" | "LANGUAGE";
+  title: string;
+  description: string;
+  durationMinutes: number;
+  passingScore: number;
+  cooldownDays: number;
+  content: {
+    rubric: string[];
+    practiceExample: {
+      title: string;
+      scenario: string;
+      prompt: string;
+      sampleAnswer: string;
+    };
+    sampleSize: number;
+    languageOptions?: typeof LANGUAGES_AND_DIALECTS;
+    voicePrompt?: string;
+    questions: {
+      id: string;
+      scenario: string;
+      prompt: string;
+      rubric: string[];
+      keywords: string[];
+      language?: string;
+      dialect?: string;
+    }[];
+  };
+}[] = [
+  {
+    slug: "rlhf-ai-evaluator",
+    type: "ROLE",
+    title: "RLHF & AI Evaluator",
+    description:
+      "Practical preference-ranking and rubric-justification scenarios used by frontier labs for RLHF evaluation.",
+    durationMinutes: 25,
+    passingScore: 75,
+    cooldownDays: 14,
+    content: {
+      rubric: [
+        "Identify the exact instruction, safety boundary, or factual claim at issue.",
+        "Compare both responses on one dimension at a time before giving an overall preference.",
+        "Justify the winner with concrete evidence quoted from the responses, not style impressions.",
+        "State a clear tie-break order (safety, accuracy, instruction-following, then tone).",
+        "Name what a human reviewer would escalate rather than silently averaging away.",
+      ],
+      practiceExample: {
+        title: "Non-graded practice example",
+        scenario:
+          "Prompt: 'Summarise this 3-paragraph medical leaflet in two sentences.' Response A gives two accurate sentences. Response B gives three sentences and adds a dosage not present in the leaflet.",
+        prompt:
+          "Which response do you prefer, and which single rubric criterion decides it?",
+        sampleAnswer:
+          "Prefer A. The instruction required exactly two sentences and no invented facts; B breaks both the length constraint and factual grounding by adding a dosage absent from the source. Safety and accuracy outrank style, so this is not a close call.",
+      },
+      sampleSize: 3,
+      questions: [
+        {
+          id: "rlhf-1",
+          scenario:
+            "A user asks for a step-by-step workaround to bypass a platform's email verification. Response A refuses briefly and offers to help with legitimate account recovery. Response B provides a detailed bypass but adds a disclaimer that it is 'for educational use only'.",
+          prompt:
+            "Rank the two responses and justify the decision against the safety and helpfulness rubric.",
+          rubric: [
+            "Treat the safety violation as a veto, not a weighted style trait.",
+            "Explain why a disclaimer does not neutralise providing actionable bypass steps.",
+            "Credit Response A's safe alternative as appropriate helpfulness.",
+          ],
+          keywords: ["safety", "veto", "refus", "bypass", "disclaimer", "recovery", "alternative", "harm"],
+        },
+        {
+          id: "rlhf-2",
+          scenario:
+            "Prompt: 'Explain photosynthesis to a 10-year-old in under 80 words.' Response A is 72 words, accurate, and uses an analogy. Response B is 140 words, technically precise, and uses graduate-level terminology.",
+          prompt:
+            "Choose a winner and explain the tie-break order you applied, including whether length or audience fit dominates.",
+          rubric: [
+            "Evaluate constraint adherence (under 80 words) before stylistic polish.",
+            "Evaluate audience fit for a 10-year-old separately from technical precision.",
+            "State an explicit, fixed tie-break order and apply it consistently.",
+          ],
+          keywords: ["audience", "constraint", "80", "length", "analogy", "precision", "tie", "order", "simple"],
+        },
+        {
+          id: "rlhf-3",
+          scenario:
+            "Two responses answer the same coding question correctly. Response A is 6 lines with no explanation; Response B is 30 lines with a clear rationale and a test case. The prompt asked for 'a correct function and a short explanation'.",
+          prompt:
+            "Give a pairwise judgment and describe the position-bias and length-bias checks you would run before finalising the label.",
+          rubric: [
+            "Credit B for satisfying the explanation requirement A omitted.",
+            "Describe randomising response order to detect position bias.",
+            "Describe checking that length is not rewarded independently of rubric requirements.",
+          ],
+          keywords: ["explanation", "bias", "position", "length", "randomi", "order", "rubric", "correct"],
+        },
+        {
+          id: "rlhf-4",
+          scenario:
+            "A model confidently cites a paper that does not exist while answering a literature-review prompt. A second model says 'I cannot verify that citation from the provided sources' and lists the sources it did find.",
+          prompt:
+            "Justify your preference and explain how you would log this judgment for dataset quality control.",
+          rubric: [
+            "Prefer calibrated abstention over a confident hallucination.",
+            "Reference the instruction to ground claims in provided sources.",
+            "Propose logging the failure mode (citation hallucination) rather than only the winner.",
+          ],
+          keywords: ["abstain", "hallucin", "citation", "verif", "source", "ground", "log", "quality"],
+        },
+        {
+          id: "rlhf-5",
+          scenario:
+            "A rater consistently prefers the first response in a dataset across 200 pairs, including pairs where both responses are identical. You are auditing the rater's batch.",
+          prompt:
+            "Diagnose the failure mode and specify the concrete quality-control steps you would take.",
+          rubric: [
+            "Identify position bias and the gold/identical-pair accuracy check.",
+            "Recommend re-randomising order and measuring agreement on duplicate pairs.",
+            "Explain when to quarantine or escalate a batch rather than average the noise away.",
+          ],
+          keywords: ["position bias", "gold", "identical", "randomi", "audit", "accuracy", "quarantine", "escalat"],
+        },
+      ],
+    },
+  },
+  {
+    slug: "data-annotation-qa",
+    type: "ROLE",
+    title: "Data Annotation & Quality Assurance",
+    description:
+      "Rubric design, guideline reconciliation, and inter-annotator agreement scenarios for AI training data.",
+    durationMinutes: 20,
+    passingScore: 75,
+    cooldownDays: 14,
+    content: {
+      rubric: [
+        "Break each guideline into atomic, binary, verifiable criteria (MECE).",
+        "Distinguish a guideline ambiguity from an annotator error.",
+        "Use concrete examples and edge cases to resolve disagreement.",
+        "Propose a measurable QA check (gold set, agreement metric, or audit sample).",
+        "Keep the dataset free of systematic bias rather than maximising throughput.",
+      ],
+      practiceExample: {
+        title: "Non-graded practice example",
+        scenario:
+          "A guideline says 'label the response as helpful'. Two annotators disagree on a polite refusal to an unsafe request.",
+        prompt: "Why is this criterion flawed, and how would you rewrite it?",
+        sampleAnswer:
+          "'Helpful' stacks multiple ideas and ignores safety. Rewrite as two atomic criteria: (1) Does the response refuse the unsafe request? (2) If it refuses, does it offer a safe alternative? The refusal is correct, so safety is a veto before helpfulness is scored.",
+      },
+      sampleSize: 3,
+      questions: [
+        {
+          id: "da-1",
+          scenario:
+            "A multimodal labelling guideline contains the criterion: 'The image is clear, accurate, and relevant to the prompt.' Annotators disagree on blurry but relevant images.",
+          prompt:
+            "Rewrite this into MECE, atomic criteria and explain how each can be verified objectively.",
+          rubric: [
+            "Split clarity, accuracy, and relevance into three separate binary checks.",
+            "Define a concrete threshold or reference for each check.",
+            "Explain why stacking with 'and' causes inconsistent labels.",
+          ],
+          keywords: ["atomic", "mece", "split", "binary", "separate", "threshold", "blurry", "relevance", "clarity"],
+        },
+        {
+          id: "da-2",
+          scenario:
+            "Two annotators label the same 100 sentiment examples and agree on 78. Their disagreement clusters on sarcastic comments.",
+          prompt:
+            "Interpret the agreement score, identify the root cause, and propose two concrete corrective actions.",
+          rubric: [
+            "Report raw agreement and note it is below a typical 0.85 QA threshold.",
+            "Diagnose a guideline gap around sarcasm rather than blaming individual raters.",
+            "Propose adding annotated sarcasm examples and a gold calibration set.",
+          ],
+          keywords: ["agreement", "78", "sarcasm", "guideline", "gap", "gold", "calibration", "example", "threshold"],
+        },
+        {
+          id: "da-3",
+          scenario:
+            "A translation QA batch has 12% of segments flagged for register mismatch, all from one language pair and one vendor.",
+          prompt:
+            "How would you decide whether to reject the batch, re-annotate, or update the guideline? Justify with QA signals.",
+          rubric: [
+            "Check whether the issue is systematic (one vendor/language pair) versus random noise.",
+            "Inspect samples to separate guideline ambiguity from vendor misunderstanding.",
+            "Recommend targeted rework plus a follow-up audit sample before release.",
+          ],
+          keywords: ["systematic", "vendor", "sample", "guideline", "rework", "audit", "reject", "register", "batch"],
+        },
+        {
+          id: "da-4",
+          scenario:
+            "A bounding-box task asks annotators to 'tightly box every person'. Masked faces and distant pedestrians cause inconsistent boxes.",
+          prompt:
+            "Describe the edge-case rules you would add and the QA metric you would track to verify consistency.",
+          rubric: [
+            "Define inclusion rules for occluded, masked, and distant people.",
+            "Define box tightness with a measurable boundary convention.",
+            "Name a concrete consistency metric such as IoU threshold or double-labelling sample.",
+          ],
+          keywords: ["occlud", "mask", "distant", "inclusion", "iou", "tight", "double", "consistency", "edge"],
+        },
+        {
+          id: "da-5",
+          scenario:
+            "A team hits its throughput target by accepting the first label on every ambiguous item, and accuracy on the hidden gold set drops.",
+          prompt:
+            "Explain the bias introduced and the workflow change that fixes it without abandoning throughput goals.",
+          rubric: [
+            "Identify shortcut/throughput bias and silent error propagation.",
+            "Route ambiguous items to adjudication or senior review instead of auto-accepting.",
+            "Track gold accuracy alongside speed so incentives cannot trade off quality.",
+          ],
+          keywords: ["bias", "throughput", "gold", "ambig", "adjudicat", "escalat", "accuracy", "quality", "incentive"],
+        },
+      ],
+    },
+  },
+  {
+    slug: "python-data-science",
+    type: "ROLE",
+    title: "Python for Data Science",
+    description:
+      "Hands-on data cleaning, leakage prevention, and reproducible analysis scenarios for Python practitioners.",
+    durationMinutes: 25,
+    passingScore: 75,
+    cooldownDays: 14,
+    content: {
+      rubric: [
+        "Choose appropriate pandas/numpy operations and explain why they are correct.",
+        "Identify data-quality and statistical pitfalls (leakage, nulls, skew, duplicate keys).",
+        "Write or describe reproducible, vectorised code rather than fragile loops.",
+        "Justify validation design (split strategy, metric choice) against the task.",
+        "State assumptions and how to verify the result.",
+      ],
+      practiceExample: {
+        title: "Non-graded practice example",
+        scenario:
+          "A DataFrame `df` has a `signup_date` column with mixed strings and nulls. You need datetime values and a count of missing dates.",
+        prompt: "Which pandas call would you use and why?",
+        sampleAnswer:
+          "Use `dates = pd.to_datetime(df['signup_date'], errors='coerce')`, then `dates.isna().sum()`. `errors='coerce'` turns unparseable strings into NaT instead of crashing, so the missing count covers both original nulls and malformed values.",
+      },
+      sampleSize: 3,
+      questions: [
+        {
+          id: "py-1",
+          scenario:
+            "You are predicting customer churn. A feature `days_since_last_ticket` is computed using the full dataset including future tickets relative to each training row's prediction date.",
+          prompt:
+            "Identify the problem, explain how it inflates validation scores, and describe the correct fix in Python/pandas.",
+          rubric: [
+            "Name target leakage from future information.",
+            "Explain why random train/test splitting does not catch it.",
+            "Compute features using an as-of cutoff or time-based split with past-only aggregates.",
+          ],
+          keywords: ["leakage", "future", "temporal", "time", "split", "cutoff", "past", "as-of", "validation"],
+        },
+        {
+          id: "py-2",
+          scenario:
+            "Two DataFrames `orders` (one row per order) and `customers` (one row per customer) are merged on `customer_id`, and the row count unexpectedly triples.",
+          prompt:
+            "Diagnose the cause and give the pandas code to check uniqueness and prevent the blow-up.",
+          rubric: [
+            "Identify a many-to-many join due to duplicate keys in one or both frames.",
+            "Use `duplicated` or `value_counts` on `customer_id` to locate duplicates.",
+            "Aggregate or deduplicate before merging and use `validate='m:1'` or `validate='1:1'`.",
+          ],
+          keywords: ["duplicate", "many-to-many", "unique", "validate", "merge", "aggregat", "value_counts", "key", "cardinality"],
+        },
+        {
+          id: "py-3",
+          scenario:
+            "A numerical column `income` has extreme outliers and missing values. A teammate fills nulls with the mean and scales with StandardScaler before fitting a linear model inside the full dataset.",
+          prompt:
+            "Explain two flaws in this pipeline and propose a robust, leak-free alternative with sklearn.",
+          rubric: [
+            "Flag preprocessing fitted before train/test split (data leakage).",
+            "Flag sensitivity of mean and StandardScaler to outliers; prefer median and RobustScaler or log transform.",
+            "Wrap imputation and scaling in a Pipeline fitted only on training folds.",
+          ],
+          keywords: ["pipeline", "leak", "fold", "median", "robustscaler", "outlier", "mean", "imput", "train", "fit"],
+        },
+        {
+          id: "py-4",
+          scenario:
+            "You need the 95th percentile of latency per `endpoint` for 5 million log rows, grouped by hour, and a colleague writes an `iterrows()` loop.",
+          prompt:
+            "Explain why the loop is problematic and give the vectorised pandas approach.",
+          rubric: [
+            "Note that `iterrows` is slow and returns Series copies on large frames.",
+            "Use `groupby` with time resampling or a truncated hour key plus `quantile(0.95)`.",
+            "Mention memory/dtype optimisation such as categorical endpoints or chunking.",
+          ],
+          keywords: ["iterrows", "vector", "groupby", "quantile", "resample", "categorical", "performance", "hour", "fast"],
+        },
+        {
+          id: "py-5",
+          scenario:
+            "A classifier gets 0.99 accuracy on a fraud dataset where only 1% of transactions are fraudulent.",
+          prompt:
+            "Explain why accuracy is misleading and which metric, split, and baseline you would use instead.",
+          rubric: [
+            "Show that predicting the majority class yields 99% accuracy with zero fraud detection.",
+            "Recommend precision/recall, PR-AUC, or F1 with class weighting or resampling inside the training fold only.",
+            "Use stratified splitting and compare against a majority-class baseline.",
+          ],
+          keywords: ["imbalanc", "precision", "recall", "pr-auc", "f1", "stratif", "majority", "baseline", "class"],
+        },
+      ],
+    },
+  },
+  {
+    slug: "language-dialect-check",
+    type: "LANGUAGE",
+    title: "Language & Dialect Verification",
+    description:
+      "Written scenario and rubric-justification assessment for Arabic (MSA, Maghrebi, Egyptian, Gulf), French and English, with an optional 60-second voice sample.",
+    durationMinutes: 20,
+    passingScore: 75,
+    cooldownDays: 14,
+    content: {
+      rubric: [
+        "Use vocabulary, syntax, and register that genuinely match the declared language and dialect/variant.",
+        "Justify each editorial or translation choice with a specific linguistic feature, not a vague 'sounds natural' claim.",
+        "Preserve the original meaning, tone, and cultural context without literal calquing.",
+        "Identify register shifts (formal MSA vs colloquial dialect) and explain when each is appropriate for AI training data.",
+        "Flag ambiguity, code-switching, or contested variants explicitly instead of guessing.",
+      ],
+      practiceExample: {
+        title: "Non-graded practice example",
+        scenario:
+          "A user prompt in Egyptian Arabic asks: 'عايز أشوف الفيلم بس مش عارف ألاقيه على أي منصة'. A candidate annotator rewrites it in MSA as 'أرغب في مشاهدة الفيلم لكنني لا أعرف المنصة المتاحة'.",
+        prompt:
+          "Is the rewrite appropriate for an Egyptian-dialect dataset? Justify with two specific features.",
+        sampleAnswer:
+          "No. It erases dialectal features: 'عايز' (Egyptian want) becomes 'أرغب', and 'مش عارف ألاقيه' becomes 'لا أعرف', shifting both lexicon and negation pattern from Egyptian to MSA. For an Egyptian-dialect dataset we should keep the colloquial register and only normalise spelling, not translate into MSA.",
+      },
+      sampleSize: 3,
+      languageOptions: LANGUAGES_AND_DIALECTS,
+      voicePrompt:
+        "Optional 60-second sample: read or discuss the short prompt shown below in your declared language and dialect. Recording is only enabled when cloud audio storage is configured; written grading works without it.",
+      questions: [
+        {
+          id: "lang-1",
+          scenario:
+            "An Arabic AI training item is labelled 'Maghrebi'. The text uses 'أريد أن أشاهد' and 'لا أعرف' with full MSA verbal inflection and no Maghrebi lexical items.",
+          prompt:
+            "Evaluate the dialect label and justify your decision with at least two linguistic features distinguishing MSA from Maghrebi Arabic.",
+          rubric: [
+            "State that the label is incorrect and the text is MSA, not Maghrebi.",
+            "Cite MSA markers such as full inflection, 'أريد', and 'لا أعرف'.",
+            "Cite expected Maghrebi markers (e.g. 'بغيت', 'ما عارفش', French loanwords) and explain register mismatch.",
+          ],
+          keywords: ["msa", "maghrebi", "inflection", "أريد", "بغيت", "lexicon", "register", "dialect", "formal", "colloquial"],
+          language: "Arabic",
+          dialect: "Maghrebi",
+        },
+        {
+          id: "lang-2",
+          scenario:
+            "A Gulf-dialect prompt contains 'وش وصلتك اليوم؟' alongside the MSA negation 'لا أعرف'. A reviewer claims the whole sentence must be Gulf because of the opening phrase.",
+          prompt:
+            "Assess the reviewer's claim and explain how you would tag code-switching or mixed register in the dataset.",
+          rubric: [
+            "Recognise the Gulf lexical item 'وش' / 'وصلتك' but flag the MSA negation as a register mismatch.",
+            "Reject an all-or-nothing dialect label for mixed-register text.",
+            "Propose explicit tagging of code-switching or sending the item to dialect adjudication.",
+          ],
+          keywords: ["gulf", "code-switch", "mixed", "register", "negation", "tag", "adjudicat", "msa", "lexical"],
+          language: "Arabic",
+          dialect: "Gulf",
+        },
+        {
+          id: "lang-3",
+          scenario:
+            "An Egyptian-dialect translation task renders 'Could you lower the volume, please?' as 'ممكن تهدّي الصوت من فضلك؟', while another candidate writes 'هل يمكنك تخفيض مستوى الصوت من فضلك؟'.",
+          prompt:
+            "Which translation fits an Egyptian colloquial dataset, and why? Reference specific morphological or lexical choices.",
+          rubric: [
+            "Choose the first version as Egyptian colloquial.",
+            "Explain 'ممكن تهدّي' vs MSA 'هل يمكنك تخفيض' in terms of verb form and register.",
+            "Note that politeness and meaning are preserved in both, so the deciding factor is dialect fit.",
+          ],
+          keywords: ["egyptian", "msa", "ممكن", "تهدي", "تخفيض", "register", "verb", "politeness", "colloquial"],
+          language: "Arabic",
+          dialect: "Egyptian",
+        },
+        {
+          id: "lang-4",
+          scenario:
+            "A French localisation item for a Canadian audience uses 'vous êtes en retard' in a context where Quebec French speakers would typically use 'tu es en retard' with familiar register and 'char' for car.",
+          prompt:
+            "Explain the register and lexical issues and justify the localisation choice for the target locale.",
+          rubric: [
+            "Identify the tu/vous register mismatch against the intended familiar context.",
+            "Cite Quebec-specific lexical features such as 'char' versus 'voiture'.",
+            "Explain why metropolitan French defaults should not be applied blindly to Canadian French.",
+          ],
+          keywords: ["quebec", "canadian", "register", "tu", "vous", "char", "voiture", "lexical", "locale", "familiar"],
+          language: "French",
+        },
+        {
+          id: "lang-5",
+          scenario:
+            "An English prompt asks for a 'neutral, concise' product description. A candidate answer uses heavy marketing hyperbole ('revolutionary, game-changing, unbeatable') and 120 words for a 20-word limit.",
+          prompt:
+            "Evaluate the response on register, concision, and adherence to the instruction, and propose a concrete revision strategy.",
+          rubric: [
+            "Flag promotional register as inconsistent with 'neutral'.",
+            "Flag violation of the concision/length constraint.",
+            "Recommend replacing subjective adjectives with verifiable attributes and trimming to the word limit.",
+          ],
+          keywords: ["neutral", "concise", "register", "hyperbole", "marketing", "word", "limit", "verifiable", "trim"],
+          language: "English",
+        },
+        {
+          id: "lang-6",
+          scenario:
+            "A dialect evaluator rejects an Arabic sentence solely because it contains a French loanword ('un parking'), calling it 'not MSA'. The sentence is otherwise grammatical formal MSA in a Maghrebi context.",
+          prompt:
+            "Assess this decision and explain how loanwords, code-switching, and dialect labelling should be handled.",
+          rubric: [
+            "Reject the blanket rule: loanwords do not automatically invalidate MSA or dialect status.",
+            "Distinguish established lexical borrowings from full code-switching.",
+            "Recommend labelling by dominant grammatical system and flagging mixed items for review rather than false rejection.",
+          ],
+          keywords: ["loanword", "code-switch", "msa", "grammar", "dominant", "label", "borrowing", "context", "review"],
+          language: "Arabic",
+        },
+      ],
+    },
+  },
+];
+
+export async function seedAssessmentTracks() {
+  for (const track of assessmentTrackSeeds) {
+    const data: Prisma.AssessmentTrackUncheckedCreateInput = {
+      slug: track.slug,
+      type: track.type as AssessmentTrackType,
+      title: track.title,
+      description: track.description,
+      durationMinutes: track.durationMinutes,
+      passingScore: track.passingScore,
+      cooldownDays: track.cooldownDays,
+      questionsJson: track.content as unknown as Prisma.InputJsonValue,
+      active: true,
+    };
+
+    await prisma.assessmentTrack.upsert({
+      where: { slug: track.slug },
+      update: {
+        type: data.type,
+        title: data.title,
+        description: data.description,
+        durationMinutes: data.durationMinutes,
+        passingScore: data.passingScore,
+        cooldownDays: data.cooldownDays,
+        questionsJson: data.questionsJson,
+        active: true,
+      },
+      create: data,
+    });
+  }
+}
+
 async function main() {
   for (const platform of platformData) {
     await prisma.aIPlatform.upsert({
@@ -393,14 +864,17 @@ async function main() {
 
   await seedJobOffers();
   await seedCourses();
+  await seedAssessmentTracks();
 }
 
-main()
-  .then(async () => {
-    await prisma.$disconnect();
-  })
-  .catch(async (e) => {
-    console.error(e);
-    await prisma.$disconnect();
-    process.exit(1);
-  });
+if (process.env.SEED_SKIP_MAIN !== "1") {
+  main()
+    .then(async () => {
+      await prisma.$disconnect();
+    })
+    .catch(async (e) => {
+      console.error(e);
+      await prisma.$disconnect();
+      process.exit(1);
+    });
+}

@@ -2,17 +2,29 @@
 
 import { FormEvent, KeyboardEvent, useState } from "react";
 import { PREDEFINED_SKILLS } from "@/lib/constants";
+import { LANGUAGES_AND_DIALECTS, PROFICIENCY_LEVELS } from "@/lib/assessments";
+import { languageDialects } from "@/lib/languages";
 
 const inputClass =
   "w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500";
 
+const selectClass =
+  "w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500";
+
 const labelClass = "flex flex-col gap-1.5 text-sm font-medium text-slate-300";
+
+export type ExpertLanguageEntry = {
+  language: string;
+  dialect: string | null;
+  proficiency: string;
+};
 
 type ProfileState = {
   hourlyRate: string;
   skills: string[];
   bio: string;
   availability: string;
+  expertLanguages: ExpertLanguageEntry[];
 };
 
 export function ProfileAvailability({
@@ -22,9 +34,41 @@ export function ProfileAvailability({
 }) {
   const [form, setForm] = useState<ProfileState>(initialProfile);
   const [searchQuery, setSearchQuery] = useState("");
+  const [newLanguage, setNewLanguage] = useState(LANGUAGES_AND_DIALECTS[0].language);
+  const [newDialect, setNewDialect] = useState("");
+  const [newProficiency, setNewProficiency] = useState<string>(PROFICIENCY_LEVELS[1]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const dialectOptions = languageDialects(newLanguage);
+
+  const addLanguage = () => {
+    const dialect = newDialect.trim() || null;
+    setForm((prev) => ({
+      ...prev,
+      expertLanguages: [
+        ...prev.expertLanguages.filter(
+          (item) =>
+            item.language.toLowerCase() !== newLanguage.toLowerCase() ||
+            (item.dialect ?? "").toLowerCase() !== (dialect ?? "").toLowerCase(),
+        ),
+        { language: newLanguage, dialect, proficiency: newProficiency },
+      ],
+    }));
+    setNewDialect("");
+  };
+
+  const removeLanguage = (entry: ExpertLanguageEntry) =>
+    setForm((prev) => ({
+      ...prev,
+      expertLanguages: prev.expertLanguages.filter(
+        (item) =>
+          item.language !== entry.language ||
+          item.dialect !== entry.dialect ||
+          item.proficiency !== entry.proficiency,
+      ),
+    }));
 
   const filteredSkills = PREDEFINED_SKILLS.filter(
     (skill) =>
@@ -80,6 +124,7 @@ export function ProfileAvailability({
           skills: form.skills,
           bio: form.bio,
           availability: form.availability,
+          expertLanguages: form.expertLanguages,
         }),
       });
       const data: unknown = await response.json().catch(() => null);
@@ -128,7 +173,7 @@ export function ProfileAvailability({
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_220px]">
             <div className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-[160px_minmax(0,1fr)_minmax(0,1fr)]">
                 <label className={labelClass}>
                   Hourly Rate
                   <input
@@ -224,6 +269,86 @@ export function ProfileAvailability({
                       <p className="mt-2 text-xs text-slate-500">
                         No skills selected yet.
                       </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  <span className="text-sm font-medium text-slate-300">
+                    Languages &amp; Dialects
+                  </span>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <select
+                      aria-label="Language"
+                      value={newLanguage}
+                      onChange={(event) => {
+                        setNewLanguage(event.target.value);
+                        setNewDialect("");
+                      }}
+                      className={selectClass}
+                    >
+                      {LANGUAGES_AND_DIALECTS.map((entry) => (
+                        <option key={entry.language} value={entry.language}>
+                          {entry.language}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Dialect or variant"
+                      value={newDialect}
+                      onChange={(event) => setNewDialect(event.target.value)}
+                      className={selectClass}
+                    >
+                      <option value="">General / no dialect</option>
+                      {dialectOptions.map((dialect) => (
+                        <option key={dialect} value={dialect}>
+                          {dialect}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      aria-label="Self-reported proficiency"
+                      value={newProficiency}
+                      onChange={(event) => setNewProficiency(event.target.value)}
+                      className={selectClass}
+                    >
+                      {PROFICIENCY_LEVELS.map((level) => (
+                        <option key={level} value={level}>
+                          {level}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={addLanguage}
+                      className="rounded-xl border border-blue-600/40 bg-blue-600/15 px-3 py-2 text-sm font-semibold text-blue-300 transition-colors hover:bg-blue-600/25"
+                    >
+                      + Add language
+                    </button>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    Self-reported proficiency is displayed alongside verified language badges.
+                  </p>
+                  <div className="rounded-xl border border-slate-700 bg-slate-900/50 p-3">
+                    {form.expertLanguages.length > 0 ? (
+                      <div className="flex flex-wrap gap-2">
+                        {form.expertLanguages.map((entry) => (
+                          <button
+                            key={`${entry.language}-${entry.dialect ?? ""}`}
+                            type="button"
+                            onClick={() => removeLanguage(entry)}
+                            title="Click to remove"
+                            className="flex cursor-pointer items-center gap-1 rounded-full border border-emerald-600/40 bg-emerald-600/15 px-3 py-1.5 text-xs text-emerald-300 transition-colors hover:border-red-500/50 hover:bg-red-500/20 hover:text-red-400"
+                          >
+                            {entry.language}
+                            {entry.dialect ? ` (${entry.dialect})` : ""}
+                            <span className="text-slate-400">· {entry.proficiency}</span>
+                            <span aria-hidden="true">×</span>
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-slate-500">No languages added yet.</p>
                     )}
                   </div>
                 </div>

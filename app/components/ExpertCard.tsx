@@ -2,6 +2,13 @@ import type { ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 import SafeImage from "@/components/SafeImage";
 
+export type DisplayBadge = {
+  label: string;
+  targetType: string;
+  score: number;
+  topVetted: boolean;
+};
+
 type ExpertCardProps = {
   name: string;
   title: string | null;
@@ -10,6 +17,7 @@ type ExpertCardProps = {
   imageUrl?: string | null;
   maxSkills?: number;
   isFeatured?: boolean;
+  badges?: DisplayBadge[];
 };
 
 function profileInitials(name: string): string {
@@ -57,6 +65,7 @@ export function ExpertCard({
   imageUrl,
   maxSkills = 3,
   isFeatured = false,
+  badges = [],
 }: ExpertCardProps) {
   const isMailLink = profileUrl.startsWith("mailto:");
 
@@ -106,6 +115,29 @@ export function ExpertCard({
       </header>
 
       <Skills skills={skills} maxSkills={maxSkills} />
+
+      {badges.length > 0 && (
+        <ul
+          className="flex flex-wrap items-center justify-center gap-1.5"
+          aria-label="Verification badges"
+        >
+          {badges.slice(0, 3).map((badge) => (
+            <li
+              key={`${badge.targetType}-${badge.label}`}
+              className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300"
+            >
+              <span aria-hidden="true">✓</span>
+              {badge.targetType === "LANGUAGE" ? "Language" : "Skill"}: {badge.label}
+              {badge.topVetted && <span className="text-amber-300">★</span>}
+            </li>
+          ))}
+          {badges.length > 3 && (
+            <li className="rounded-full bg-slate-800 px-2 py-1 text-[11px] text-slate-400">
+              +{badges.length - 3}
+            </li>
+          )}
+        </ul>
+      )}
 
       <a
         href={profileUrl}

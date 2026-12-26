@@ -3,6 +3,7 @@
 import { useCallback } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PREDEFINED_SKILLS } from "@/lib/constants";
+import { LANGUAGES_AND_DIALECTS } from "@/lib/assessments";
 
 const AVAILABILITY_OPTIONS = ["Available", "Not Looking"];
 
@@ -57,17 +58,60 @@ export function FilterSidebar() {
     updateUrl(params);
   };
 
+  const toggleVerified = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (params.get("verified") === "1") {
+      params.delete("verified");
+    } else {
+      params.set("verified", "1");
+    }
+    params.delete("page");
+    updateUrl(params);
+  };
+
+  const setLanguageFilter = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set("language", value);
+    else params.delete("language");
+    params.delete("dialect");
+    params.delete("page");
+    updateUrl(params);
+  };
+
+  const setDialectFilter = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (value) params.set("dialect", value);
+    else params.delete("dialect");
+    params.delete("page");
+    updateUrl(params);
+  };
+
   const clearFilters = () => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("availability");
     params.delete("specialty");
+    params.delete("verified");
+    params.delete("language");
+    params.delete("dialect");
     params.delete("page");
     updateUrl(params);
   };
 
   const availability = searchParams.get("availability");
   const specialties = searchParams.getAll("specialty");
-  const hasFilters = Boolean(availability) || specialties.length > 0;
+  const verifiedOnly = searchParams.get("verified") === "1";
+  const selectedLanguage = searchParams.get("language") ?? "";
+  const selectedDialect = searchParams.get("dialect") ?? "";
+  const dialectOptions =
+    LANGUAGES_AND_DIALECTS.find(
+      (entry) => entry.language.toLowerCase() === selectedLanguage.toLowerCase(),
+    )?.dialects ?? [];
+  const hasFilters =
+    Boolean(availability) ||
+    specialties.length > 0 ||
+    verifiedOnly ||
+    Boolean(selectedLanguage) ||
+    Boolean(selectedDialect);
 
   return (
     <div className="sticky top-24 flex max-h-[calc(100vh-8rem)] flex-col gap-7 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-6 pb-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -82,6 +126,56 @@ export function FilterSidebar() {
             Clear all
           </button>
         )}
+      </div>
+
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Verification
+        </p>
+        <button
+          type="button"
+          onClick={toggleVerified}
+          aria-pressed={verifiedOnly}
+          className={verifiedOnly ? activePill : idlePill}
+        >
+          {verifiedOnly ? "✓ Verified only" : "Verified only"}
+        </button>
+      </div>
+
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          Language / Dialect
+        </p>
+        <div className="mt-3 flex flex-col gap-2">
+          <select
+            aria-label="Filter by language"
+            value={selectedLanguage}
+            onChange={(event) => setLanguageFilter(event.target.value)}
+            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-accent focus:outline-none"
+          >
+            <option value="">Any language</option>
+            {LANGUAGES_AND_DIALECTS.map((entry) => (
+              <option key={entry.language} value={entry.language}>
+                {entry.language}
+              </option>
+            ))}
+          </select>
+          {dialectOptions.length > 0 && (
+            <select
+              aria-label="Filter by dialect"
+              value={selectedDialect}
+              onChange={(event) => setDialectFilter(event.target.value)}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-accent focus:outline-none"
+            >
+              <option value="">Any dialect</option>
+              {dialectOptions.map((dialect) => (
+                <option key={dialect} value={dialect}>
+                  {dialect}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
 
       <div>

@@ -7,6 +7,7 @@ import Pagination from "@/components/Pagination";
 import { prisma } from "@/lib/prisma";
 import type { Prisma } from "@prisma/client";
 import { EXPERTS_PAGE_SIZE, compareExperts } from "@/lib/experts";
+import { parseLanguageTargetKey } from "@/lib/assessments";
 
 export async function generateMetadata({
   searchParams: sp,
@@ -32,6 +33,9 @@ type SearchParams = Promise<{
   q?: string;
   availability?: string;
   specialty?: string | string[];
+  verified?: string;
+  language?: string;
+  dialect?: string;
   page?: string;
 }>;
 
@@ -62,6 +66,9 @@ export default async function ExpertsPage({
     : searchParams.specialty
       ? [searchParams.specialty]
       : [];
+  const verifiedOnly = searchParams.verified === "1" || searchParams.verified === "true";
+  const languageFilter = searchParams.language?.trim().toLowerCase() ?? "";
+  const dialectFilter = searchParams.dialect?.trim().toLowerCase() ?? "";
 
   const filters: Prisma.ExpertProfileWhereInput[] = [
     { isPublic: true },
@@ -98,35 +105,60 @@ export default async function ExpertsPage({
   // order consistent across page boundaries.
   const matched = await prisma.expertProfile.findMany({
     where,
-    select: {
-      id: true,
-      fullName: true,
-      headline: true,
-      skills: true,
-      profilePicture: true,
-      bio: true,
-      linkedin: true,
-      linkedInUrl: true,
-      github: true,
-      githubUrl: true,
-      website: true,
-      websiteUrl: true,
-      xUrl: true,
-      twitterUrl: true,
-      youtube: true,
-      updatedAt: true,
-      createdAt: true,
+    include: {
       user: {
         select: {
           isFeatured: true,
           plan: true,
           paypalSubscriptionId: true,
+          expertLanguages: {
+            select: { language: true, dialect: true, proficiency: true },
+          },
+          verificationBadges: {
+            orderBy: { issuedAt: "desc" },
+            select: {
+              id: true,
+              targetType: true,
+              targetKey: true,
+              label: true,
+              score: true,
+              topVetted: true,
+            },
+          },
         },
       },
     },
   });
 
-  const ranked = [...matched].sort(compareExperts);
+  const filtered = matched.filter((expert) => {
+    const badges = expert.user.verificationBadges;
+    if (verifiedOnly && badges.length === 0) return false;
+    if (languageFilter || dialectFilter) {
+      const declared = expert.user.expertLanguages.some(
+        (entry) =>
+          (!languageFilter || entry.language.toLowerCase() === languageFilter) &&
+          (!dialectFilter || (entry.dialect ?? "").toLowerCase() === dialectFilter),
+      );
+      const verifiedMatch = badges.some((badge) => {
+        if (badge.targetType !== "LANGUAGE") return false;
+        const parsed = parseLanguageTargetKey(badge.targetKey);
+        return (
+          (!languageFilter || parsed.language.toLowerCase() === languageFilter) &&
+          (!dialectFilter || (parsed.dialect ?? "").toLowerCase() === dialectFilter)
+        );
+      });
+      if (!declared && !verifiedMatch) return false;
+    }
+    return true;
+  });
+
+  const ranked = filtered
+    .map((expert) => ({
+      ...expert,
+      badgeCount: expert.user.verificationBadges.length,
+      topVetted: expert.user.verificationBadges.some((badge) => badge.topVetted),
+    }))
+    .sort(compareExperts);
 
   const total = ranked.length;
   const totalPages = Math.max(1, Math.ceil(total / EXPERTS_PAGE_SIZE));
@@ -248,6 +280,12 @@ export default async function ExpertsPage({
                   imageUrl={expert.profilePicture}
                   profileUrl={`/experts/${expert.id}`}
                   isFeatured={expert.user.isFeatured}
+                  badges={expert.user.verificationBadges.map((badge) => ({
+                    label: badge.label,
+                    targetType: badge.targetType,
+                    score: badge.score,
+                    topVetted: badge.topVetted,
+                  }))}
                 />
               ))}
             </div>
