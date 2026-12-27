@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import {
   getCooldownUntil,
   parseTrackContent,
+  isVerifiableLanguage,
   pickRandomSubset,
   normalizeLanguageName,
   type SubmittedAnswer,
@@ -48,9 +49,18 @@ export async function POST(
   const language = rawLanguage ? normalizeLanguageName(rawLanguage) : null;
   const dialect = rawDialect || null;
 
-  if (track.type === "LANGUAGE" && !language) {
-    return NextResponse.json({ error: "Please select a language." }, { status: 400 });
+  if (track.type === "LANGUAGE") {
+    if (!language) {
+      return NextResponse.json({ error: "Please select a language." }, { status: 400 });
+    }
+    if (!isVerifiableLanguage(language)) {
+      return NextResponse.json(
+        { error: "Verification tests are currently available for Arabic, French, and English only." },
+        { status: 400 },
+      );
+    }
   }
+
 
   const existingAttempts = await prisma.assessmentAttempt.findMany({
     where: { userId: session.user.id, trackId: track.id },

@@ -2,7 +2,13 @@
 
 import { FormEvent, KeyboardEvent, useState } from "react";
 import { PREDEFINED_SKILLS } from "@/lib/constants";
-import { LANGUAGES_AND_DIALECTS, LANGUAGE_OTHER_VALUE, PROFICIENCY_LEVELS } from "@/lib/assessments";
+import {
+  isVerifiableLanguage,
+  LANGUAGES_AND_DIALECTS,
+  LANGUAGE_OTHER_VALUE,
+  PROFICIENCY_LEVELS,
+  VERIFICATION_AVAILABILITY_NOTE,
+} from "@/lib/assessments";
 import { languageDialects } from "@/lib/languages";
 
 const inputClass =
@@ -370,7 +376,11 @@ export function ProfileAvailability({
                             key={`${entry.language}-${entry.dialect ?? ""}`}
                             type="button"
                             onClick={() => removeLanguage(entry)}
-                            title="Click to remove"
+                            title={
+                              isVerifiableLanguage(entry.language)
+                                ? "Click to remove"
+                                : `${VERIFICATION_AVAILABILITY_NOTE} Click to remove.`
+                            }
                             className="flex cursor-pointer items-center gap-1 rounded-full border border-emerald-600/40 bg-emerald-600/15 px-3 py-1.5 text-xs text-emerald-300 transition-colors hover:border-red-500/50 hover:bg-red-500/20 hover:text-red-400"
                           >
                             {entry.language}
@@ -382,6 +392,9 @@ export function ProfileAvailability({
                       </div>
                     ) : (
                       <p className="text-xs text-slate-500">No languages added yet.</p>
+                    )}
+                    {form.expertLanguages.some((entry) => !isVerifiableLanguage(entry.language)) && (
+                      <p className="mt-2 text-xs text-slate-500">{VERIFICATION_AVAILABILITY_NOTE}</p>
                     )}
                   </div>
                 </div>

@@ -122,6 +122,19 @@ export const LANGUAGES_AND_DIALECTS: { language: string; dialects: string[] }[] 
 
 export const LANGUAGE_OTHER_VALUE = "__other__";
 
+export const VERIFIABLE_LANGUAGES = ["Arabic", "French", "English"] as const;
+
+export const VERIFIABLE_LANGUAGE_OPTIONS = VERIFIABLE_LANGUAGES.map(
+  (language) =>
+    LANGUAGES_AND_DIALECTS.find((item) => item.language.toLowerCase() === language.toLowerCase()) ?? {
+      language,
+      dialects: [],
+    },
+);
+
+export const VERIFICATION_AVAILABILITY_NOTE =
+  "Verification badges are currently available for Arabic, French, and English. Other languages appear on your profile as self-reported.";
+
 export const PROFICIENCY_LEVELS = [
   "Native",
   "Fluent",
@@ -143,6 +156,12 @@ export function isKnownLanguage(language: string): boolean {
 export function normalizeLanguageName(language: string): string {
   return findLanguageOption(language)?.language ?? language.trim();
 }
+
+export function isVerifiableLanguage(language: string): boolean {
+  const needle = normalizeLanguageName(language).trim().toLowerCase();
+  return VERIFIABLE_LANGUAGES.some((item) => item.toLowerCase() === needle);
+}
+
 
 export function isValidDialectForLanguage(language: string, dialect: string | null | undefined): boolean {
   if (!dialect || !dialect.trim()) return true;

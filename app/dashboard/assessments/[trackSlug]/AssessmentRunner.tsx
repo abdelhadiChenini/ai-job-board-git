@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { AssessmentQuestion, PracticeExample } from "@/lib/assessments";
-import { LANGUAGES_AND_DIALECTS, LANGUAGE_OTHER_VALUE } from "@/lib/assessments";
+import {
+  isVerifiableLanguage,
+  VERIFICATION_AVAILABILITY_NOTE,
+  VERIFIABLE_LANGUAGE_OPTIONS,
+} from "@/lib/assessments";
 import { languageDialects } from "@/lib/languages";
 
 type StartResponse = {
@@ -93,13 +97,11 @@ export default function AssessmentRunner(props: RunnerProps) {
   const [appealed, setAppealed] = useState(false);
 
   const [language, setLanguage] = useState(
-    LANGUAGES_AND_DIALECTS.find((item) => item.language === props.languageOptions[0]?.language)?.language
-    ?? LANGUAGES_AND_DIALECTS[0]?.language
+    props.languageOptions.find((item) => isVerifiableLanguage(item.language))?.language
+    ?? VERIFIABLE_LANGUAGE_OPTIONS[0]?.language
     ?? "Arabic",
   );
-  const [customLanguage, setCustomLanguage] = useState("");
   const [dialect, setDialect] = useState("");
-  const [customDialect, setCustomDialect] = useState("");
   const [startData, setStartData] = useState<StartResponse | null>(null);
   const [questions, setQuestions] = useState<AssessmentQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -123,10 +125,7 @@ export default function AssessmentRunner(props: RunnerProps) {
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const languageSelectValue = language === LANGUAGE_OTHER_VALUE ? LANGUAGE_OTHER_VALUE : language;
-  const activeLanguage = language === LANGUAGE_OTHER_VALUE ? customLanguage.trim() : language;
-  const activeDialect = dialect === LANGUAGE_OTHER_VALUE ? customDialect.trim() : dialect;
-  const dialectOptions = language === LANGUAGE_OTHER_VALUE ? [] : languageDialects(language);
+  const dialectOptions = languageDialects(language);
 
   const recordLatency = useCallback(() => {
     const question = questions[currentIndex];
@@ -186,7 +185,7 @@ export default function AssessmentRunner(props: RunnerProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           props.type === "LANGUAGE"
-            ? { language: activeLanguage, dialect: activeDialect || null }
+            ? { language, dialect: dialect || null }
             : {},
         ),
       });
@@ -453,75 +452,50 @@ export default function AssessmentRunner(props: RunnerProps) {
           )}
 
           {props.type === "LANGUAGE" && (
-            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-300">
-                Language
-                <select
-                  value={languageSelectValue}
-                  onChange={(event) => {
-                    setLanguage(event.target.value);
-                    setDialect("");
-                    setCustomDialect("");
-                  }}
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-200"
-                >
-                  {LANGUAGES_AND_DIALECTS.map((option) => (
-                    <option key={option.language} value={option.language}>
-                      {option.language}
-                    </option>
-                  ))}
-                  <option value={LANGUAGE_OTHER_VALUE}>Other (specify)</option>
-                </select>
-              </label>
-              {language === LANGUAGE_OTHER_VALUE && (
+            <>
+              <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-300">
-                  Custom language
-                  <input
-                    type="text"
-                    value={customLanguage}
-                    onChange={(event) => setCustomLanguage(event.target.value)}
-                    placeholder="Enter your language"
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-200 placeholder:text-slate-500"
-                  />
+                  Language
+                  <select
+                    value={language}
+                    onChange={(event) => {
+                      setLanguage(event.target.value);
+                      setDialect("");
+                    }}
+                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-200"
+                  >
+                    {props.languageOptions
+                      .filter((option) => isVerifiableLanguage(option.language))
+                      .map((option) => (
+                        <option key={option.language} value={option.language}>
+                          {option.language}
+                        </option>
+                      ))}
+                  </select>
                 </label>
-              )}
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-300">
-                Dialect / variant
-                <select
-                  value={dialect}
-                  onChange={(event) => {
-                    setDialect(event.target.value);
-                    setCustomDialect("");
-                  }}
-                  className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-200"
-                >
-                  <option value="">General / no dialect</option>
-                  {dialectOptions.map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-                  <option value={LANGUAGE_OTHER_VALUE}>Other (specify)</option>
-                </select>
-              </label>
-              {dialect === LANGUAGE_OTHER_VALUE && (
                 <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-300">
-                  Custom dialect / variant
-                  <input
-                    type="text"
-                    value={customDialect}
-                    onChange={(event) => setCustomDialect(event.target.value)}
-                    placeholder="Enter your dialect or variant"
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-200 placeholder:text-slate-500"
-                  />
+                  Dialect / variant
+                  <select
+                    value={dialect}
+                    onChange={(event) => setDialect(event.target.value)}
+                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-200"
+                  >
+                    <option value="">General / no dialect</option>
+                    {dialectOptions.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
                 </label>
-              )}
-              {props.audioEnabled && props.voicePrompt && (
-                <p className="sm:col-span-2 rounded-xl border border-slate-700 bg-slate-950/60 p-4 text-xs text-slate-400">
-                  {props.voicePrompt}
-                </p>
-              )}
-            </div>
+                {props.audioEnabled && props.voicePrompt && (
+                  <p className="sm:col-span-2 rounded-xl border border-slate-700 bg-slate-950/60 p-4 text-xs text-slate-400">
+                    {props.voicePrompt}
+                  </p>
+                )}
+              </div>
+              <p className="mt-3 text-xs text-slate-500">{VERIFICATION_AVAILABILITY_NOTE}</p>
+            </>
           )}
 
           {props.cooldownUntil && new Date(props.cooldownUntil) > new Date() && (
@@ -542,7 +516,7 @@ export default function AssessmentRunner(props: RunnerProps) {
             <button
               type="button"
               onClick={() => void handleStart()}
-              disabled={starting || (props.type === "LANGUAGE" && !activeLanguage) || Boolean(props.cooldownUntil && new Date(props.cooldownUntil) > new Date())}
+              disabled={starting || (props.type === "LANGUAGE" && !isVerifiableLanguage(language)) || Boolean(props.cooldownUntil && new Date(props.cooldownUntil) > new Date())}
               className="rounded-full bg-blue-600 px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {starting ? "Preparing..." : props.passedAlready ? "Retake assessment" : "Start timed assessment"}

@@ -1,6 +1,6 @@
 import { PrismaClient, type Prisma, type AssessmentTrackType } from "@prisma/client";
 import { rubricCourseModules } from "./courseContent";
-import { LANGUAGES_AND_DIALECTS } from "../lib/assessments";
+import { VERIFIABLE_LANGUAGE_OPTIONS } from "../lib/assessments";
 
 export const prisma = new PrismaClient();
 
@@ -396,7 +396,7 @@ const assessmentTrackSeeds: {
       sampleAnswer: string;
     };
     sampleSize: number;
-    languageOptions?: typeof LANGUAGES_AND_DIALECTS;
+    languageOptions?: { language: string; dialects: string[] }[];
     voicePrompt?: string;
     questions: {
       id: string;
@@ -700,7 +700,7 @@ const assessmentTrackSeeds: {
     type: "LANGUAGE",
     title: "Language & Dialect Verification",
     description:
-      "Written scenario and rubric-justification assessment for any world language and dialect, with an optional 60-second voice sample.",
+      "Written scenario and rubric-justification assessment for Arabic (including regional dialects), French, and English, with an optional 60-second voice sample. Verification badges are currently available for Arabic, French, and English only.",
     durationMinutes: 20,
     passingScore: 75,
     cooldownDays: 14,
@@ -715,14 +715,14 @@ const assessmentTrackSeeds: {
       practiceExample: {
         title: "Non-graded practice example",
         scenario:
-          "A user prompt in a colloquial regional variety asks a service question in everyday phrasing. A candidate annotator rewrites it into the formal standard variety, replacing colloquial verb forms, negation, and address terms with formal equivalents, while keeping the meaning intact.",
+          "A user prompt in a colloquial regional variety of Arabic, French, or English asks a service question in everyday phrasing. A candidate annotator rewrites it into the formal standard variety, replacing colloquial verb forms, negation, and address terms with formal equivalents, while keeping the meaning intact.",
         prompt:
           "Is the rewrite appropriate for a dialect-specific dataset? Justify with two specific linguistic features.",
         sampleAnswer:
           "No. It erases dialectal features: colloquial verb forms and negation patterns are replaced with standard-language equivalents, shifting both lexicon and register. For a dialect-specific dataset we should preserve the colloquial register and only normalise obvious spelling errors, not translate the prompt into the formal standard variety.",
       },
       sampleSize: 3,
-      languageOptions: LANGUAGES_AND_DIALECTS,
+      languageOptions: VERIFIABLE_LANGUAGE_OPTIONS,
       voicePrompt:
         "Optional 60-second sample: read or discuss the short prompt shown below in your declared language and dialect. Recording is only enabled when cloud audio storage is configured; written grading works without it.",
       questions: [
@@ -739,7 +739,7 @@ const assessmentTrackSeeds: {
           ],
           keywords: ["msa", "maghrebi", "inflection", "أريد", "بغيت", "lexicon", "register", "dialect", "formal", "colloquial"],
           language: "Arabic",
-          dialect: "Maghrebi",
+          dialect: "Maghrebi / Darija",
         },
         {
           id: "lang-2",
@@ -754,7 +754,7 @@ const assessmentTrackSeeds: {
           ],
           keywords: ["gulf", "code-switch", "mixed", "register", "negation", "tag", "adjudicat", "msa", "lexical"],
           language: "Arabic",
-          dialect: "Gulf",
+          dialect: "Gulf / Khaleeji",
         },
         {
           id: "lang-3",
@@ -774,54 +774,91 @@ const assessmentTrackSeeds: {
         {
           id: "lang-4",
           scenario:
-            "A localisation item for a regional audience uses the formal second-person pronoun and standard vocabulary in a context where speakers of the target variety would normally use the familiar register and a local lexical item for 'car'.",
+            "A French localisation item for a Quebec audience uses the formal pronoun 'vous' and metropolitan vocabulary ('voiture', 'samedi') in an informal context where Quebec French speakers would normally use 'tu' and 'char'.",
           prompt:
-            "Explain the register and lexical issues in your declared language and dialect, and justify the localisation choice for the target locale.",
+            "Identify the register and lexical issues and justify the localisation choice for Quebec French.",
           rubric: [
-            "Identify the formal-versus-familiar pronoun register mismatch against the intended context.",
-            "Cite a region-specific lexical alternative to the standard term.",
-            "Explain why defaults from the prestige or metropolitan variety should not be applied blindly to the target locale.",
+            "Flag the formal-versus-familiar pronoun mismatch ('vous' vs 'tu') against the intended informal context.",
+            "Cite a Quebec French lexical alternative such as 'char' for 'voiture'.",
+            "Explain why metropolitan defaults should not be applied blindly to the target locale.",
           ],
-          keywords: ["register", "familiar", "formal", "pronoun", "lexical", "locale", "localisation", "standard", "variety"],
+          keywords: ["quebec", "québec", "vous", "tu", "char", "voiture", "register", "lexical", "localisation", "metropolitan", "variety"],
+          language: "French",
+          dialect: "Canadian / Québec",
         },
         {
           id: "lang-5",
           scenario:
-            "A prompt in your declared language asks for a 'neutral, concise' product description. A candidate answer uses heavy marketing hyperbole and 120 words for a 20-word limit.",
+            "A French dataset item uses 'Je ne veux pas' in a casual spoken dialogue where speakers would normally say 'Je veux pas', while another item uses 'Je veux pas' in a formal administrative notice.",
           prompt:
-            "Evaluate the response on register, concision, and adherence to the instruction in your declared language, and propose a concrete revision strategy.",
+            "Assess whether each negation fits its context and explain how to label colloquial negation in French variety data.",
           rubric: [
-            "Flag promotional register as inconsistent with 'neutral'.",
-            "Flag violation of the concision/length constraint.",
-            "Recommend replacing subjective adjectives with verifiable attributes and trimming to the word limit.",
+            "Recognise that standard 'ne ... pas' fits the formal notice while dropped 'ne' fits casual spoken French.",
+            "Flag both context mismatches explicitly rather than treating dropped 'ne' as a grammar error.",
+            "Recommend labelling by register and variety instead of forcing one norm across all French data.",
           ],
-          keywords: ["neutral", "concise", "register", "hyperbole", "marketing", "word", "limit", "verifiable", "trim"],
+          keywords: ["ne", "pas", "negation", "colloquial", "formal", "register", "spoken", "label", "standard", "administrative"],
+          language: "French",
         },
         {
           id: "lang-6",
           scenario:
-            "A dialect evaluator rejects a sentence in your declared language solely because it contains a well-established loanword from a contact language, calling it 'not standard'. The sentence is otherwise grammatical in the formal standard register of a regional context.",
+            "A French evaluator rejects a Belgian French sentence because it uses 'septante' and 'nonante' instead of 'soixante-dix' and 'quatre-vingt-dix', calling it 'incorrect French'.",
           prompt:
-            "Assess this decision and explain how loanwords, code-switching, and variety labelling should be handled in your declared language.",
+            "Assess this decision and explain how regional numeral variants should be handled in French language data.",
           rubric: [
-            "Reject the blanket rule: loanwords do not automatically invalidate standard or dialect status.",
-            "Distinguish established lexical borrowings from full code-switching.",
-            "Recommend labelling by the dominant grammatical system and flagging mixed items for review rather than false rejection.",
+            "Reject the blanket 'incorrect French' verdict.",
+            "State that 'septante' and 'nonante' are standard in Belgian and Swiss French.",
+            "Recommend locale-aware labelling rather than forcing metropolitan French norms.",
           ],
-          keywords: ["loanword", "code-switch", "standard", "grammar", "dominant", "label", "borrowing", "context", "review"],
+          keywords: ["septante", "nonante", "soixante-dix", "quatre-vingt-dix", "belgian", "swiss", "regional", "variant", "standard", "locale"],
+          language: "French",
+          dialect: "Belgian",
         },
         {
           id: "lang-7",
           scenario:
-            "A translation into your declared language preserves the literal word order and sentence structure of the source language, producing a grammatical but unnatural sentence that no fluent speaker of the target dialect would write.",
+            "An English training item labelled 'US Southern' uses 'y'all' and 'fixin' to' in a formal legal notice, while a colloquial dialogue uses standard 'you all are about to' with no regional markers.",
           prompt:
-            "Diagnose the problem and explain how you would revise the item for a naturalness evaluation dataset in your declared language and dialect.",
+            "Evaluate the dialect labels and justify your decision with at least two linguistic features.",
           rubric: [
-            "Identify literal calquing from the source language rather than a genuine target-language register choice.",
-            "Explain which syntactic or collocational adjustments make the sentence idiomatic in the target variety.",
-            "Recommend tagging the item as translationese or routing it for native-speaker review rather than accepting it as natural data.",
+            "State that the labels are mismatched or swapped.",
+            "Identify 'y'all' and 'fixin' to' as colloquial US Southern markers inappropriate for a formal legal register.",
+            "Explain that 'you all are about to' is standard phrasing without dialect marking, so register and locale fit must be assessed separately.",
           ],
-          keywords: ["calque", "literal", "natural", "idiomatic", "syntax", "collocation", "translationese", "register", "review"],
+          keywords: ["y'all", "fixin", "southern", "register", "colloquial", "formal", "dialect", "label", "standard", "legal"],
+          language: "English",
+          dialect: "US",
+        },
+        {
+          id: "lang-8",
+          scenario:
+            "A localisation brief targets UK English but the copy uses 'color', 'elevator', and 'apartment' throughout.",
+          prompt:
+            "Identify the variety mismatches and recommend concrete revisions for UK English.",
+          rubric: [
+            "Flag the US spellings and lexical choices ('color', 'elevator', 'apartment').",
+            "Give UK equivalents ('colour', 'lift', 'flat') and explain they are variety norms rather than spelling errors in US English.",
+            "Recommend locale-aware terminology review for the target variety.",
+          ],
+          keywords: ["colour", "color", "lift", "elevator", "flat", "apartment", "uk", "us", "variety", "localisation", "lexical"],
+          language: "English",
+          dialect: "UK",
+        },
+        {
+          id: "lang-9",
+          scenario:
+            "An English evaluator rejects a sentence from an Indian English dataset solely because it uses 'prepone' and 'passed out' (meaning 'graduated'), calling it 'not standard English'.",
+          prompt:
+            "Assess this decision and explain how established Indian English features should be labelled in an English dataset.",
+          rubric: [
+            "Reject the blanket rejection: 'prepone' and 'passed out' are established Indian English lexical and semantic features.",
+            "Distinguish Indian English from errors or full code-switching.",
+            "Recommend variety-aware labelling and native-speaker review rather than false rejection.",
+          ],
+          keywords: ["indian", "prepone", "passed out", "variety", "standard", "lexical", "label", "code-switch", "review"],
+          language: "English",
+          dialect: "Indian",
         },
       ],
     },

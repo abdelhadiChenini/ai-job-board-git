@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getCooldownUntil, parseTrackContent } from "@/lib/assessments";
+import { getCooldownUntil, parseTrackContent, VERIFICATION_AVAILABILITY_NOTE } from "@/lib/assessments";
 import DashboardSidebar from "../DashboardSidebar";
 
 export const metadata: Metadata = {
@@ -117,6 +117,9 @@ export default async function AssessmentsPage() {
                   <p className="mt-2 flex-1 text-sm text-slate-400">
                     {track.description}
                   </p>
+                  {track.type === "LANGUAGE" && (
+                    <p className="mt-2 text-xs text-slate-500">{VERIFICATION_AVAILABILITY_NOTE}</p>
+                  )}
                   <div className="mt-4 flex flex-wrap gap-2 text-xs text-slate-400">
                     <span className="rounded-full bg-white/5 px-2.5 py-1">
                       {track.durationMinutes} min
