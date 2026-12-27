@@ -13,7 +13,7 @@ import {
   parseTrackContent,
   type SubmittedAnswer,
 } from "@/lib/assessments";
-import { gradeWithGemini } from "@/lib/grading";
+import { gradeWithOpenAI } from "@/lib/grading";
 import { issueBadgeForAttempt } from "@/lib/badges";
 
 function isAllowedAudioUrl(value: unknown): string | null {
@@ -109,7 +109,7 @@ export async function POST(
   const integrityScore = computeIntegrityScore(tabSwitches, pasteFlags);
   const clean = isIntegrityClean(tabSwitches, pasteFlags);
 
-  const outcome = await gradeWithGemini({
+  const outcome = await gradeWithOpenAI({
     trackTitle: track.title,
     type: track.type,
     rubric: content.rubric,
@@ -120,7 +120,7 @@ export async function POST(
     audioUrl,
   });
   const grade =
-    outcome.source === "gemini"
+    outcome.source === "openai"
       ? outcome.result
       : gradeDeterministically(questions, normalizedAnswers, attempt.language, attempt.dialect);
 

@@ -30,7 +30,7 @@ type Feedback = {
   strengths: string[];
   gaps: string[];
   dialectMatch?: string;
-  source?: "gemini" | "deterministic";
+  source?: "openai" | "deterministic";
   reason?: string | null;
   integrityScore?: number;
   integrityClean?: boolean;
@@ -597,7 +597,7 @@ export default function AssessmentRunner(props: RunnerProps) {
             <div className="rounded-xl bg-slate-950/70 p-4">
               <p className="text-xs uppercase tracking-wide text-slate-500">Grading</p>
               <p className="mt-1 text-sm font-semibold text-white">
-                {feedback.source === "gemini" ? "Gemini rubric review" : "Deterministic rubric scorer"}
+                {feedback.source === "openai" ? "OpenAI rubric review" : "Deterministic rubric scorer"}
               </p>
               {feedback.reason && (
                 <p className="mt-1 text-xs text-slate-500">{feedback.reason}</p>

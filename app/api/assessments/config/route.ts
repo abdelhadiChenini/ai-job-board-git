@@ -11,6 +11,6 @@ export async function GET() {
 
   return NextResponse.json({
     audioEnabled: isR2Configured(),
-    gradingEnabled: Boolean(process.env.GEMINI_API_KEY?.trim()),
+    gradingEnabled: Boolean(process.env.OPENAI_API_KEY?.trim()),
   });
 }
