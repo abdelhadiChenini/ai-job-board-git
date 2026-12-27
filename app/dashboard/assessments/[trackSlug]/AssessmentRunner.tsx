@@ -1,8 +1,9 @@
-﻿"use client";
+"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { AssessmentQuestion, PracticeExample } from "@/lib/assessments";
+import { LANGUAGES_AND_DIALECTS, LANGUAGE_OTHER_VALUE } from "@/lib/assessments";
 import { languageDialects } from "@/lib/languages";
 
 type StartResponse = {
@@ -91,8 +92,14 @@ export default function AssessmentRunner(props: RunnerProps) {
   const [appealing, setAppealing] = useState(false);
   const [appealed, setAppealed] = useState(false);
 
-  const [language, setLanguage] = useState(props.languageOptions[0]?.language ?? "Arabic");
+  const [language, setLanguage] = useState(
+    LANGUAGES_AND_DIALECTS.find((item) => item.language === props.languageOptions[0]?.language)?.language
+    ?? LANGUAGES_AND_DIALECTS[0]?.language
+    ?? "Arabic",
+  );
+  const [customLanguage, setCustomLanguage] = useState("");
   const [dialect, setDialect] = useState("");
+  const [customDialect, setCustomDialect] = useState("");
   const [startData, setStartData] = useState<StartResponse | null>(null);
   const [questions, setQuestions] = useState<AssessmentQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -116,7 +123,10 @@ export default function AssessmentRunner(props: RunnerProps) {
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const dialectOptions = languageDialects(language);
+  const languageSelectValue = language === LANGUAGE_OTHER_VALUE ? LANGUAGE_OTHER_VALUE : language;
+  const activeLanguage = language === LANGUAGE_OTHER_VALUE ? customLanguage.trim() : language;
+  const activeDialect = dialect === LANGUAGE_OTHER_VALUE ? customDialect.trim() : dialect;
+  const dialectOptions = language === LANGUAGE_OTHER_VALUE ? [] : languageDialects(language);
 
   const recordLatency = useCallback(() => {
     const question = questions[currentIndex];
@@ -175,7 +185,9 @@ export default function AssessmentRunner(props: RunnerProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
-          props.type === "LANGUAGE" ? { language, dialect: dialect || null } : {},
+          props.type === "LANGUAGE"
+            ? { language: activeLanguage, dialect: activeDialect || null }
+            : {},
         ),
       });
       const data: unknown = await response.json().catch(() => null);
@@ -272,7 +284,7 @@ export default function AssessmentRunner(props: RunnerProps) {
         setSubmitResult(data as SubmitResponse);
         setStage("result");
         if (autoSubmitted) {
-          setError("Time is up â€” your answers were submitted automatically.");
+          setError("Time is up - your answers were submitted automatically.");
         }
       } catch {
         submittedRef.current = false;
@@ -385,7 +397,7 @@ export default function AssessmentRunner(props: RunnerProps) {
           href="/dashboard/assessments"
           className="inline-block text-sm text-slate-400 transition hover:text-white"
         >
-          â† Back to assessments
+          {"\u2190"} Back to assessments
         </Link>
         <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
@@ -423,7 +435,7 @@ export default function AssessmentRunner(props: RunnerProps) {
           {props.practiceExample.prompt && (
             <div className="mt-6 rounded-xl border border-slate-700 bg-slate-950/70 p-5">
               <p className="text-xs font-bold uppercase tracking-wide text-emerald-400">
-                {props.practiceExample.title} Â· not graded
+                {props.practiceExample.title} · not graded
               </p>
               <p className="mt-3 text-sm text-slate-300">
                 <span className="font-semibold text-white">Scenario: </span>
@@ -445,25 +457,42 @@ export default function AssessmentRunner(props: RunnerProps) {
               <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-300">
                 Language
                 <select
-                  value={language}
+                  value={languageSelectValue}
                   onChange={(event) => {
                     setLanguage(event.target.value);
                     setDialect("");
+                    setCustomDialect("");
                   }}
                   className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-200"
                 >
-                  {props.languageOptions.map((option) => (
+                  {LANGUAGES_AND_DIALECTS.map((option) => (
                     <option key={option.language} value={option.language}>
                       {option.language}
                     </option>
                   ))}
+                  <option value={LANGUAGE_OTHER_VALUE}>Other (specify)</option>
                 </select>
               </label>
+              {language === LANGUAGE_OTHER_VALUE && (
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-300">
+                  Custom language
+                  <input
+                    type="text"
+                    value={customLanguage}
+                    onChange={(event) => setCustomLanguage(event.target.value)}
+                    placeholder="Enter your language"
+                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-200 placeholder:text-slate-500"
+                  />
+                </label>
+              )}
               <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-300">
                 Dialect / variant
                 <select
                   value={dialect}
-                  onChange={(event) => setDialect(event.target.value)}
+                  onChange={(event) => {
+                    setDialect(event.target.value);
+                    setCustomDialect("");
+                  }}
                   className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-200"
                 >
                   <option value="">General / no dialect</option>
@@ -472,8 +501,21 @@ export default function AssessmentRunner(props: RunnerProps) {
                       {option}
                     </option>
                   ))}
+                  <option value={LANGUAGE_OTHER_VALUE}>Other (specify)</option>
                 </select>
               </label>
+              {dialect === LANGUAGE_OTHER_VALUE && (
+                <label className="flex flex-col gap-1.5 text-sm font-medium text-slate-300">
+                  Custom dialect / variant
+                  <input
+                    type="text"
+                    value={customDialect}
+                    onChange={(event) => setCustomDialect(event.target.value)}
+                    placeholder="Enter your dialect or variant"
+                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-slate-200 placeholder:text-slate-500"
+                  />
+                </label>
+              )}
               {props.audioEnabled && props.voicePrompt && (
                 <p className="sm:col-span-2 rounded-xl border border-slate-700 bg-slate-950/60 p-4 text-xs text-slate-400">
                   {props.voicePrompt}
@@ -500,10 +542,10 @@ export default function AssessmentRunner(props: RunnerProps) {
             <button
               type="button"
               onClick={() => void handleStart()}
-              disabled={starting || Boolean(props.cooldownUntil && new Date(props.cooldownUntil) > new Date())}
+              disabled={starting || (props.type === "LANGUAGE" && !activeLanguage) || Boolean(props.cooldownUntil && new Date(props.cooldownUntil) > new Date())}
               className="rounded-full bg-blue-600 px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {starting ? "Preparingâ€¦" : props.passedAlready ? "Retake assessment" : "Start timed assessment"}
+              {starting ? "Preparing..." : props.passedAlready ? "Retake assessment" : "Start timed assessment"}
             </button>
             <p className="text-xs text-slate-500">
               Copy/paste is disabled and tab switches are recorded for review.
@@ -533,7 +575,7 @@ export default function AssessmentRunner(props: RunnerProps) {
               }`}
             >
               {submitResult.status.replace("_", " ")}
-              {appealed ? " Â· Human review requested" : ""}
+              {appealed ? " · Human review requested" : ""}
             </span>
             <span className="text-2xl font-bold text-white">
               {submitResult.score}/100
@@ -546,7 +588,7 @@ export default function AssessmentRunner(props: RunnerProps) {
           {submitResult.badge && (
             <p className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm font-semibold text-emerald-300">
               Badge issued: {submitResult.badge.label} ({submitResult.badge.score})
-              {submitResult.badge.topVetted ? " Â· Top Vetted" : ""}
+              {submitResult.badge.topVetted ? " · Top Vetted" : ""}
             </p>
           )}
 
@@ -574,7 +616,7 @@ export default function AssessmentRunner(props: RunnerProps) {
                 {submitResult.integrityScore}/100
               </p>
               <p className="text-xs text-slate-500">
-                {tabSwitches} tab switch{tabSwitches === 1 ? "" : "es"} Â· {pasteFlags} paste
+                {tabSwitches} tab switch{tabSwitches === 1 ? "" : "es"} · {pasteFlags} paste
                 {pasteFlags === 1 ? "" : "s"}
               </p>
             </div>
@@ -600,12 +642,12 @@ export default function AssessmentRunner(props: RunnerProps) {
               <h2 className="text-sm font-bold uppercase tracking-wide text-emerald-400">
                 Strengths
               </h2>
-              <ul className="mt-3 space-y-2 text-sm text-slate-300">
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-300">
                 {(feedback.strengths.length > 0
                   ? feedback.strengths
                   : ["No specific strengths identified."]
                 ).map((item, index) => (
-                  <li key={index}>â€¢ {item}</li>
+                  <li key={index}>{item}</li>
                 ))}
               </ul>
             </div>
@@ -613,12 +655,12 @@ export default function AssessmentRunner(props: RunnerProps) {
               <h2 className="text-sm font-bold uppercase tracking-wide text-amber-400">
                 Gaps to address
               </h2>
-              <ul className="mt-3 space-y-2 text-sm text-slate-300">
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-slate-300">
                 {(feedback.gaps.length > 0
                   ? feedback.gaps
                   : ["All rubric criteria were met."]
                 ).map((item, index) => (
-                  <li key={index}>â€¢ {item}</li>
+                  <li key={index}>{item}</li>
                 ))}
               </ul>
             </div>
@@ -644,7 +686,7 @@ export default function AssessmentRunner(props: RunnerProps) {
                 disabled={appealing}
                 className="rounded-full border border-amber-500/40 px-6 py-2.5 text-sm font-semibold text-amber-300 transition-colors hover:bg-amber-500/10 disabled:opacity-60"
               >
-                {appealing ? "Submittingâ€¦" : "Request Human Review"}
+                {appealing ? "Submitting..." : "Request Human Review"}
               </button>
             )}
           </div>
@@ -677,10 +719,10 @@ export default function AssessmentRunner(props: RunnerProps) {
             {formatTime(secondsLeft)}
           </span>
           <span className="rounded-full bg-white/5 px-3 py-1.5 text-slate-400">
-            {tabSwitches} tab switches
+            {tabSwitches} tab switch{tabSwitches === 1 ? "" : "es"}
           </span>
           <span className="rounded-full bg-white/5 px-3 py-1.5 text-slate-400">
-            {pasteFlags} paste attempts
+            {pasteFlags} paste attempt{pasteFlags === 1 ? "" : "s"}
           </span>
         </div>
       </div>
@@ -705,9 +747,9 @@ export default function AssessmentRunner(props: RunnerProps) {
             <p className="text-xs font-bold uppercase tracking-wide text-slate-400">
               Rubric for this question
             </p>
-            <ul className="mt-2 space-y-1.5 text-xs text-slate-400">
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs text-slate-400">
               {question.rubric.map((item, index) => (
-                <li key={index}>â€¢ {item}</li>
+                <li key={index}>{item}</li>
               ))}
             </ul>
           </div>
@@ -728,7 +770,7 @@ export default function AssessmentRunner(props: RunnerProps) {
                 event.preventDefault();
                 setPasteFlags((prev) => prev + 1);
               }}
-              placeholder="Write your scenario-specific reasoning against the rubricâ€¦"
+              placeholder="Write your scenario-specific reasoning against the rubric..."
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-200 placeholder:text-slate-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </label>
@@ -764,7 +806,7 @@ export default function AssessmentRunner(props: RunnerProps) {
             )}
             {recording && (
               <span className="text-xs font-semibold text-red-400">
-                Recordingâ€¦ max 60s
+                Recording... max 60s
               </span>
             )}
           </div>
@@ -838,7 +880,7 @@ export default function AssessmentRunner(props: RunnerProps) {
               disabled={submitting}
               className="rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
             >
-              {submitting ? "Gradingâ€¦" : "Submit assessment"}
+              {submitting ? "Grading..." : "Submit assessment"}
             </button>
           )}
         </div>

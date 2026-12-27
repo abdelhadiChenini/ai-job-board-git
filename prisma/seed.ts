@@ -700,7 +700,7 @@ const assessmentTrackSeeds: {
     type: "LANGUAGE",
     title: "Language & Dialect Verification",
     description:
-      "Written scenario and rubric-justification assessment for Arabic (MSA, Maghrebi, Egyptian, Gulf), French and English, with an optional 60-second voice sample.",
+      "Written scenario and rubric-justification assessment for any world language and dialect, with an optional 60-second voice sample.",
     durationMinutes: 20,
     passingScore: 75,
     cooldownDays: 14,
@@ -709,17 +709,17 @@ const assessmentTrackSeeds: {
         "Use vocabulary, syntax, and register that genuinely match the declared language and dialect/variant.",
         "Justify each editorial or translation choice with a specific linguistic feature, not a vague 'sounds natural' claim.",
         "Preserve the original meaning, tone, and cultural context without literal calquing.",
-        "Identify register shifts (formal MSA vs colloquial dialect) and explain when each is appropriate for AI training data.",
+        "Identify register shifts (formal standard vs colloquial regional variety) and explain when each is appropriate for AI training data.",
         "Flag ambiguity, code-switching, or contested variants explicitly instead of guessing.",
       ],
       practiceExample: {
         title: "Non-graded practice example",
         scenario:
-          "A user prompt in Egyptian Arabic asks: 'عايز أشوف الفيلم بس مش عارف ألاقيه على أي منصة'. A candidate annotator rewrites it in MSA as 'أرغب في مشاهدة الفيلم لكنني لا أعرف المنصة المتاحة'.",
+          "A user prompt in a colloquial regional variety asks a service question in everyday phrasing. A candidate annotator rewrites it into the formal standard variety, replacing colloquial verb forms, negation, and address terms with formal equivalents, while keeping the meaning intact.",
         prompt:
-          "Is the rewrite appropriate for an Egyptian-dialect dataset? Justify with two specific features.",
+          "Is the rewrite appropriate for a dialect-specific dataset? Justify with two specific linguistic features.",
         sampleAnswer:
-          "No. It erases dialectal features: 'عايز' (Egyptian want) becomes 'أرغب', and 'مش عارف ألاقيه' becomes 'لا أعرف', shifting both lexicon and negation pattern from Egyptian to MSA. For an Egyptian-dialect dataset we should keep the colloquial register and only normalise spelling, not translate into MSA.",
+          "No. It erases dialectal features: colloquial verb forms and negation patterns are replaced with standard-language equivalents, shifting both lexicon and register. For a dialect-specific dataset we should preserve the colloquial register and only normalise obvious spelling errors, not translate the prompt into the formal standard variety.",
       },
       sampleSize: 3,
       languageOptions: LANGUAGES_AND_DIALECTS,
@@ -744,11 +744,11 @@ const assessmentTrackSeeds: {
         {
           id: "lang-2",
           scenario:
-            "A Gulf-dialect prompt contains 'وش وصلتك اليوم؟' alongside the MSA negation 'لا أعرف'. A reviewer claims the whole sentence must be Gulf because of the opening phrase.",
+            "A Gulf-dialect prompt contains 'abi ashof' alongside the MSA negation 'لا أعرف'. A reviewer claims the whole sentence must be Gulf because of the opening phrase.",
           prompt:
             "Assess the reviewer's claim and explain how you would tag code-switching or mixed register in the dataset.",
           rubric: [
-            "Recognise the Gulf lexical item 'وش' / 'وصلتك' but flag the MSA negation as a register mismatch.",
+            "Recognise the Gulf lexical item 'abi' / 'abi ashof' but flag the MSA negation as a register mismatch.",
             "Reject an all-or-nothing dialect label for mixed-register text.",
             "Propose explicit tagging of code-switching or sending the item to dialect adjudication.",
           ],
@@ -759,59 +759,69 @@ const assessmentTrackSeeds: {
         {
           id: "lang-3",
           scenario:
-            "An Egyptian-dialect translation task renders 'Could you lower the volume, please?' as 'ممكن تهدّي الصوت من فضلك؟', while another candidate writes 'هل يمكنك تخفيض مستوى الصوت من فضلك؟'.",
+            "An Egyptian-dialect translation task renders 'Could you lower the volume, please?' as 'ممكن تخفض الصوت، لو سمحت؟', while another candidate writes 'هل يمكنك خفض مستوى الصوت من فضلك؟'.",
           prompt:
             "Which translation fits an Egyptian colloquial dataset, and why? Reference specific morphological or lexical choices.",
           rubric: [
             "Choose the first version as Egyptian colloquial.",
-            "Explain 'ممكن تهدّي' vs MSA 'هل يمكنك تخفيض' in terms of verb form and register.",
+            "Explain 'ممكن تخفض' vs MSA 'هل يمكنك خفض' in terms of verb form and register.",
             "Note that politeness and meaning are preserved in both, so the deciding factor is dialect fit.",
           ],
-          keywords: ["egyptian", "msa", "ممكن", "تهدي", "تخفيض", "register", "verb", "politeness", "colloquial"],
+          keywords: ["egyptian", "msa", "ممكن", "تخفض", "هل يمكنك", "register", "verb", "politeness", "colloquial"],
           language: "Arabic",
           dialect: "Egyptian",
         },
         {
           id: "lang-4",
           scenario:
-            "A French localisation item for a Canadian audience uses 'vous êtes en retard' in a context where Quebec French speakers would typically use 'tu es en retard' with familiar register and 'char' for car.",
+            "A localisation item for a regional audience uses the formal second-person pronoun and standard vocabulary in a context where speakers of the target variety would normally use the familiar register and a local lexical item for 'car'.",
           prompt:
-            "Explain the register and lexical issues and justify the localisation choice for the target locale.",
+            "Explain the register and lexical issues in your declared language and dialect, and justify the localisation choice for the target locale.",
           rubric: [
-            "Identify the tu/vous register mismatch against the intended familiar context.",
-            "Cite Quebec-specific lexical features such as 'char' versus 'voiture'.",
-            "Explain why metropolitan French defaults should not be applied blindly to Canadian French.",
+            "Identify the formal-versus-familiar pronoun register mismatch against the intended context.",
+            "Cite a region-specific lexical alternative to the standard term.",
+            "Explain why defaults from the prestige or metropolitan variety should not be applied blindly to the target locale.",
           ],
-          keywords: ["quebec", "canadian", "register", "tu", "vous", "char", "voiture", "lexical", "locale", "familiar"],
-          language: "French",
+          keywords: ["register", "familiar", "formal", "pronoun", "lexical", "locale", "localisation", "standard", "variety"],
         },
         {
           id: "lang-5",
           scenario:
-            "An English prompt asks for a 'neutral, concise' product description. A candidate answer uses heavy marketing hyperbole ('revolutionary, game-changing, unbeatable') and 120 words for a 20-word limit.",
+            "A prompt in your declared language asks for a 'neutral, concise' product description. A candidate answer uses heavy marketing hyperbole and 120 words for a 20-word limit.",
           prompt:
-            "Evaluate the response on register, concision, and adherence to the instruction, and propose a concrete revision strategy.",
+            "Evaluate the response on register, concision, and adherence to the instruction in your declared language, and propose a concrete revision strategy.",
           rubric: [
             "Flag promotional register as inconsistent with 'neutral'.",
             "Flag violation of the concision/length constraint.",
             "Recommend replacing subjective adjectives with verifiable attributes and trimming to the word limit.",
           ],
           keywords: ["neutral", "concise", "register", "hyperbole", "marketing", "word", "limit", "verifiable", "trim"],
-          language: "English",
         },
         {
           id: "lang-6",
           scenario:
-            "A dialect evaluator rejects an Arabic sentence solely because it contains a French loanword ('un parking'), calling it 'not MSA'. The sentence is otherwise grammatical formal MSA in a Maghrebi context.",
+            "A dialect evaluator rejects a sentence in your declared language solely because it contains a well-established loanword from a contact language, calling it 'not standard'. The sentence is otherwise grammatical in the formal standard register of a regional context.",
           prompt:
-            "Assess this decision and explain how loanwords, code-switching, and dialect labelling should be handled.",
+            "Assess this decision and explain how loanwords, code-switching, and variety labelling should be handled in your declared language.",
           rubric: [
-            "Reject the blanket rule: loanwords do not automatically invalidate MSA or dialect status.",
+            "Reject the blanket rule: loanwords do not automatically invalidate standard or dialect status.",
             "Distinguish established lexical borrowings from full code-switching.",
-            "Recommend labelling by dominant grammatical system and flagging mixed items for review rather than false rejection.",
+            "Recommend labelling by the dominant grammatical system and flagging mixed items for review rather than false rejection.",
           ],
-          keywords: ["loanword", "code-switch", "msa", "grammar", "dominant", "label", "borrowing", "context", "review"],
-          language: "Arabic",
+          keywords: ["loanword", "code-switch", "standard", "grammar", "dominant", "label", "borrowing", "context", "review"],
+        },
+        {
+          id: "lang-7",
+          scenario:
+            "A translation into your declared language preserves the literal word order and sentence structure of the source language, producing a grammatical but unnatural sentence that no fluent speaker of the target dialect would write.",
+          prompt:
+            "Diagnose the problem and explain how you would revise the item for a naturalness evaluation dataset in your declared language and dialect.",
+          rubric: [
+            "Identify literal calquing from the source language rather than a genuine target-language register choice.",
+            "Explain which syntactic or collocational adjustments make the sentence idiomatic in the target variety.",
+            "Recommend tagging the item as translationese or routing it for native-speaker review rather than accepting it as natural data.",
+          ],
+          keywords: ["calque", "literal", "natural", "idiomatic", "syntax", "collocation", "translationese", "register", "review"],
         },
       ],
     },

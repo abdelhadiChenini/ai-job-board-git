@@ -1,5 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { LANGUAGES_AND_DIALECTS, PROFICIENCY_LEVELS } from "@/lib/assessments";
+import {
+  LANGUAGES_AND_DIALECTS,
+  PROFICIENCY_LEVELS,
+  normalizeDialectName,
+  normalizeLanguageName,
+} from "@/lib/assessments";
 
 export type ExpertLanguageInput = {
   language: string;
@@ -16,18 +21,21 @@ export function parseExpertLanguages(raw: unknown): ExpertLanguageInput[] | null
   for (const item of raw) {
     if (!item || typeof item !== "object") return null;
     const obj = item as Record<string, unknown>;
-    const language = typeof obj.language === "string" ? obj.language.trim().slice(0, 80) : "";
-    const dialect =
+    const rawLanguage = typeof obj.language === "string" ? obj.language.trim().slice(0, 80) : "";
+    const rawDialect =
       typeof obj.dialect === "string" && obj.dialect.trim()
         ? obj.dialect.trim().slice(0, 80)
         : null;
     const proficiency =
       typeof obj.proficiency === "string" ? obj.proficiency.trim().slice(0, 40) : "";
 
-    if (!language) continue;
+    if (!rawLanguage) continue;
     if (proficiency && !(PROFICIENCY_LEVELS as readonly string[]).includes(proficiency)) {
       return null;
     }
+    const language = normalizeLanguageName(rawLanguage);
+    if (!language) continue;
+    const dialect = normalizeDialectName(language, rawDialect);
     const key = `${language.toLowerCase()}|${(dialect ?? "").toLowerCase()}`;
     if (seen.has(key)) continue;
     seen.add(key);

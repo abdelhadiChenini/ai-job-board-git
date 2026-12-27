@@ -7,6 +7,7 @@ import {
   getCooldownUntil,
   parseTrackContent,
   pickRandomSubset,
+  normalizeLanguageName,
   type SubmittedAnswer,
 } from "@/lib/assessments";
 
@@ -36,14 +37,20 @@ export async function POST(
     body = {};
   }
 
-  const language =
+  const rawLanguage =
     track.type === "LANGUAGE" && typeof body.language === "string"
-      ? body.language.trim().slice(0, 80) || null
-      : null;
-  const dialect =
+      ? body.language.trim().slice(0, 80)
+      : "";
+  const rawDialect =
     track.type === "LANGUAGE" && typeof body.dialect === "string"
-      ? body.dialect.trim().slice(0, 80) || null
-      : null;
+      ? body.dialect.trim().slice(0, 80)
+      : "";
+  const language = rawLanguage ? normalizeLanguageName(rawLanguage) : null;
+  const dialect = rawDialect || null;
+
+  if (track.type === "LANGUAGE" && !language) {
+    return NextResponse.json({ error: "Please select a language." }, { status: 400 });
+  }
 
   const existingAttempts = await prisma.assessmentAttempt.findMany({
     where: { userId: session.user.id, trackId: track.id },
@@ -76,6 +83,15 @@ export async function POST(
     return NextResponse.json({ error: "This assessment has no questions configured." }, { status: 503 });
   }
 
+  const languageMatchedQuestions =
+    track.type === "LANGUAGE" && language
+      ? content.questions.filter((q) => {
+          const qLang = q.language?.trim().toLowerCase();
+          return !qLang || qLang === language.trim().toLowerCase();
+        })
+      : content.questions;
+  const questionPool = languageMatchedQuestions.length > 0 ? languageMatchedQuestions : content.questions;
+
   if (activeAttempt) {
     const answers = Array.isArray(activeAttempt.answersJson)
       ? (activeAttempt.answersJson as unknown as SubmittedAnswer[])
@@ -99,7 +115,7 @@ export async function POST(
     });
   }
 
-  const selected = pickRandomSubset(content.questions, content.sampleSize);
+  const selected = pickRandomSubset(questionPool, content.sampleSize);
   const answers: SubmittedAnswer[] = selected.map((q) => ({
     questionId: q.id,
     answer: "",
@@ -132,3 +148,5 @@ export async function POST(
     questions: selected,
   });
 }
+
+

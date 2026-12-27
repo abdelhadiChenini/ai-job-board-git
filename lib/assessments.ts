@@ -44,10 +44,83 @@ export type GradeResult = {
 };
 
 export const LANGUAGES_AND_DIALECTS: { language: string; dialects: string[] }[] = [
-  { language: "Arabic", dialects: ["MSA", "Maghrebi", "Egyptian", "Gulf"] },
-  { language: "French", dialects: ["Metropolitan", "Canadian", "Maghrebi French"] },
-  { language: "English", dialects: ["US", "UK", "General"] },
-];
+  { language: "Afrikaans", dialects: [] },
+  { language: "Amharic", dialects: [] },
+  { language: "Arabic", dialects: ["MSA (Modern Standard Arabic)", "Maghrebi / Darija", "Algerian", "Moroccan", "Tunisian", "Egyptian", "Levantine", "Gulf / Khaleeji", "Iraqi", "Sudanese", "Yemeni"] },
+  { language: "Armenian", dialects: [] },
+  { language: "Azerbaijani", dialects: [] },
+  { language: "Basque", dialects: [] },
+  { language: "Bengali", dialects: [] },
+  { language: "Berber / Tamazight", dialects: ["Tamazight (Central Atlas)", "Tachelhit", "Tarifit", "Kabyle", "Tuareg"] },
+  { language: "Bulgarian", dialects: [] },
+  { language: "Burmese", dialects: [] },
+  { language: "Catalan", dialects: [] },
+  { language: "Chinese (Cantonese)", dialects: ["Hong Kong", "Guangdong"] },
+  { language: "Chinese (Hokkien)", dialects: [] },
+  { language: "Chinese (Mandarin)", dialects: ["Simplified (Mainland)", "Traditional (Taiwan/HK)"] },
+  { language: "Croatian", dialects: [] },
+  { language: "Czech", dialects: [] },
+  { language: "Danish", dialects: [] },
+  { language: "Dutch", dialects: ["Netherlands", "Belgian / Flemish"] },
+  { language: "English", dialects: ["US", "UK", "Canadian", "Australian", "Indian", "Nigerian", "South African"] },
+  { language: "Estonian", dialects: [] },
+  { language: "Finnish", dialects: [] },
+  { language: "French", dialects: ["Metropolitan (France)", "Canadian / Québec", "North African / Maghrebi", "West / Central African", "Belgian", "Swiss"] },
+  { language: "Georgian", dialects: [] },
+  { language: "German", dialects: ["Germany", "Austria", "Switzerland"] },
+  { language: "Greek", dialects: [] },
+  { language: "Gujarati", dialects: [] },
+  { language: "Hausa", dialects: [] },
+  { language: "Hebrew", dialects: [] },
+  { language: "Hindi", dialects: [] },
+  { language: "Hungarian", dialects: [] },
+  { language: "Icelandic", dialects: [] },
+  { language: "Indonesian", dialects: [] },
+  { language: "Irish", dialects: [] },
+  { language: "Italian", dialects: [] },
+  { language: "Japanese", dialects: [] },
+  { language: "Kazakh", dialects: [] },
+  { language: "Khmer", dialects: [] },
+  { language: "Korean", dialects: [] },
+  { language: "Kurdish", dialects: ["Kurmanji", "Sorani"] },
+  { language: "Latvian", dialects: [] },
+  { language: "Lithuanian", dialects: [] },
+  { language: "Malagasy", dialects: [] },
+  { language: "Malay", dialects: [] },
+  { language: "Marathi", dialects: [] },
+  { language: "Mongolian", dialects: [] },
+  { language: "Nepali", dialects: [] },
+  { language: "Norwegian", dialects: [] },
+  { language: "Pashto", dialects: [] },
+  { language: "Persian (Farsi)", dialects: [] },
+  { language: "Polish", dialects: [] },
+  { language: "Portuguese", dialects: ["Brazil", "Portugal"] },
+  { language: "Punjabi", dialects: [] },
+  { language: "Romanian", dialects: [] },
+  { language: "Russian", dialects: [] },
+  { language: "Serbian", dialects: [] },
+  { language: "Sinhala", dialects: [] },
+  { language: "Slovak", dialects: [] },
+  { language: "Slovenian", dialects: [] },
+  { language: "Somali", dialects: [] },
+  { language: "Spanish", dialects: ["Spain", "Mexico", "Argentina", "Colombia", "Caribbean", "Latin America (General)"] },
+  { language: "Swahili", dialects: [] },
+  { language: "Swedish", dialects: [] },
+  { language: "Tagalog / Filipino", dialects: [] },
+  { language: "Tamil", dialects: [] },
+  { language: "Telugu", dialects: [] },
+  { language: "Thai", dialects: [] },
+  { language: "Turkish", dialects: [] },
+  { language: "Ukrainian", dialects: [] },
+  { language: "Urdu", dialects: [] },
+  { language: "Uzbek", dialects: [] },
+  { language: "Vietnamese", dialects: [] },
+  { language: "Welsh", dialects: [] },
+  { language: "Yoruba", dialects: [] },
+  { language: "Zulu", dialects: [] },
+].sort((a, b) => a.language.localeCompare(b.language));
+
+export const LANGUAGE_OTHER_VALUE = "__other__";
 
 export const PROFICIENCY_LEVELS = [
   "Native",
@@ -56,6 +129,38 @@ export const PROFICIENCY_LEVELS = [
   "Intermediate",
   "Basic",
 ] as const;
+
+export function findLanguageOption(language: string): { language: string; dialects: string[] } | null {
+  const needle = language.trim().toLowerCase();
+  if (!needle) return null;
+  return LANGUAGES_AND_DIALECTS.find((item) => item.language.toLowerCase() === needle) ?? null;
+}
+
+export function isKnownLanguage(language: string): boolean {
+  return findLanguageOption(language) !== null;
+}
+
+export function normalizeLanguageName(language: string): string {
+  return findLanguageOption(language)?.language ?? language.trim();
+}
+
+export function isValidDialectForLanguage(language: string, dialect: string | null | undefined): boolean {
+  if (!dialect || !dialect.trim()) return true;
+  const option = findLanguageOption(language);
+  if (!option) return true;
+  if (option.dialects.length === 0) return true;
+  const needle = dialect.trim().toLowerCase();
+  return option.dialects.some((d) => d.toLowerCase() === needle);
+}
+
+export function normalizeDialectName(language: string, dialect: string | null | undefined): string | null {
+  if (!dialect || !dialect.trim()) return null;
+  const option = findLanguageOption(language);
+  if (!option) return dialect.trim();
+  const needle = dialect.trim().toLowerCase();
+  const match = option.dialects.find((d) => d.toLowerCase() === needle);
+  return match ?? dialect.trim();
+}
 
 export function parseTrackContent(raw: unknown): AssessmentTrackContent {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -296,3 +401,4 @@ export function parseGradeResponse(raw: unknown, questionCount: number): GradeRe
     perQuestion,
   };
 }
+

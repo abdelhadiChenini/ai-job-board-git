@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getCooldownUntil, parseTrackContent } from "@/lib/assessments";
+import { LANGUAGES_AND_DIALECTS, getCooldownUntil, parseTrackContent } from "@/lib/assessments";
 import { isR2Configured } from "@/lib/r2";
 import DashboardSidebar from "../../DashboardSidebar";
 import AssessmentRunner from "./AssessmentRunner";
@@ -64,13 +64,7 @@ export default async function AssessmentTrackPage({ params }: Props) {
           cooldownDays={track.cooldownDays}
           rubric={content.rubric}
           practiceExample={content.practiceExample}
-          languageOptions={
-            content.languageOptions ?? [
-              { language: "Arabic", dialects: ["MSA", "Maghrebi", "Egyptian", "Gulf"] },
-              { language: "French", dialects: [] },
-              { language: "English", dialects: [] },
-            ]
-          }
+          languageOptions={content.languageOptions ?? LANGUAGES_AND_DIALECTS}
           voicePrompt={content.voicePrompt}
           audioEnabled={isR2Configured()}
           cooldownUntil={

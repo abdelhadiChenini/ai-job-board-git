@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { PREDEFINED_SKILLS } from "@/lib/constants";
-import { LANGUAGES_AND_DIALECTS } from "@/lib/assessments";
+import { LANGUAGES_AND_DIALECTS, LANGUAGE_OTHER_VALUE } from "@/lib/assessments";
 
 const AVAILABILITY_OPTIONS = ["Available", "Not Looking"];
 
@@ -71,8 +71,27 @@ export function FilterSidebar() {
 
   const setLanguageFilter = (value: string) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (value) params.set("language", value);
+    if (value && value !== LANGUAGE_OTHER_VALUE) {
+      params.set("language", value);
+      params.delete("languageCustom");
+    } else if (value === LANGUAGE_OTHER_VALUE) {
+      params.delete("language");
+      params.set("languageCustom", "1");
+    } else {
+      params.delete("language");
+      params.delete("languageCustom");
+    }
+    params.delete("dialect");
+    params.delete("page");
+    updateUrl(params);
+  };
+
+  const setCustomLanguageFilter = (value: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    const trimmed = value.trim();
+    if (trimmed) params.set("language", trimmed);
     else params.delete("language");
+    params.set("languageCustom", "1");
     params.delete("dialect");
     params.delete("page");
     updateUrl(params);
@@ -102,16 +121,25 @@ export function FilterSidebar() {
   const verifiedOnly = searchParams.get("verified") === "1";
   const selectedLanguage = searchParams.get("language") ?? "";
   const selectedDialect = searchParams.get("dialect") ?? "";
+  const customLanguageMode = searchParams.get("languageCustom") === "1";
+  const selectedLanguageIsKnown = LANGUAGES_AND_DIALECTS.some(
+    (entry) => entry.language.toLowerCase() === selectedLanguage.toLowerCase(),
+  );
   const dialectOptions =
     LANGUAGES_AND_DIALECTS.find(
       (entry) => entry.language.toLowerCase() === selectedLanguage.toLowerCase(),
     )?.dialects ?? [];
+  const languageSelectValue =
+    customLanguageMode || (selectedLanguage && !selectedLanguageIsKnown)
+      ? LANGUAGE_OTHER_VALUE
+      : selectedLanguage;
   const hasFilters =
     Boolean(availability) ||
     specialties.length > 0 ||
     verifiedOnly ||
     Boolean(selectedLanguage) ||
-    Boolean(selectedDialect);
+    Boolean(selectedDialect) ||
+    customLanguageMode;
 
   return (
     <div className="sticky top-24 flex max-h-[calc(100vh-8rem)] flex-col gap-7 overflow-y-auto rounded-2xl border border-slate-800 bg-slate-900 p-6 pb-6 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -149,7 +177,7 @@ export function FilterSidebar() {
         <div className="mt-3 flex flex-col gap-2">
           <select
             aria-label="Filter by language"
-            value={selectedLanguage}
+            value={languageSelectValue}
             onChange={(event) => setLanguageFilter(event.target.value)}
             className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-accent focus:outline-none"
           >
@@ -159,21 +187,45 @@ export function FilterSidebar() {
                 {entry.language}
               </option>
             ))}
+            <option value={LANGUAGE_OTHER_VALUE}>Other (specify)</option>
           </select>
-          {dialectOptions.length > 0 && (
-            <select
-              aria-label="Filter by dialect"
-              value={selectedDialect}
-              onChange={(event) => setDialectFilter(event.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-accent focus:outline-none"
-            >
-              <option value="">Any dialect</option>
-              {dialectOptions.map((dialect) => (
-                <option key={dialect} value={dialect}>
-                  {dialect}
-                </option>
-              ))}
-            </select>
+          {languageSelectValue === LANGUAGE_OTHER_VALUE && (
+            <input
+              aria-label="Custom language"
+              type="text"
+              value={selectedLanguage}
+              onChange={(event) => setCustomLanguageFilter(event.target.value)}
+              placeholder="Type a language"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:border-accent focus:outline-none"
+            />
+          )}
+          {(dialectOptions.length > 0 || selectedLanguage) && (
+            <div className="flex flex-col gap-2">
+              {dialectOptions.length > 0 && (
+                <select
+                  aria-label="Filter by dialect"
+                  value={selectedDialect && !dialectOptions.includes(selectedDialect) ? "__custom__" : selectedDialect}
+                  onChange={(event) => setDialectFilter(event.target.value === "__custom__" ? selectedDialect : event.target.value)}
+                  className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 focus:border-accent focus:outline-none"
+                >
+                  <option value="">Any dialect</option>
+                  {dialectOptions.map((dialect) => (
+                    <option key={dialect} value={dialect}>
+                      {dialect}
+                    </option>
+                  ))}
+                  <option value="__custom__">Other (specify)</option>
+                </select>
+              )}
+              <input
+                aria-label="Custom dialect"
+                type="text"
+                value={selectedDialect}
+                onChange={(event) => setDialectFilter(event.target.value)}
+                placeholder="Dialect / variant (optional)"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-200 placeholder:text-slate-500 focus:border-accent focus:outline-none"
+              />
+            </div>
           )}
         </div>
       </div>

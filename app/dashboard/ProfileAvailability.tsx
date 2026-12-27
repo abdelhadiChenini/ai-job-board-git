@@ -2,7 +2,7 @@
 
 import { FormEvent, KeyboardEvent, useState } from "react";
 import { PREDEFINED_SKILLS } from "@/lib/constants";
-import { LANGUAGES_AND_DIALECTS, PROFICIENCY_LEVELS } from "@/lib/assessments";
+import { LANGUAGES_AND_DIALECTS, LANGUAGE_OTHER_VALUE, PROFICIENCY_LEVELS } from "@/lib/assessments";
 import { languageDialects } from "@/lib/languages";
 
 const inputClass =
@@ -35,28 +35,34 @@ export function ProfileAvailability({
   const [form, setForm] = useState<ProfileState>(initialProfile);
   const [searchQuery, setSearchQuery] = useState("");
   const [newLanguage, setNewLanguage] = useState(LANGUAGES_AND_DIALECTS[0].language);
+  const [customLanguage, setCustomLanguage] = useState("");
   const [newDialect, setNewDialect] = useState("");
+  const [customDialect, setCustomDialect] = useState("");
   const [newProficiency, setNewProficiency] = useState<string>(PROFICIENCY_LEVELS[1]);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const dialectOptions = languageDialects(newLanguage);
+  const activeLanguage = newLanguage === LANGUAGE_OTHER_VALUE ? customLanguage.trim() : newLanguage;
+  const dialectOptions = newLanguage === LANGUAGE_OTHER_VALUE ? [] : languageDialects(newLanguage);
+  const activeDialect = newDialect === LANGUAGE_OTHER_VALUE ? customDialect.trim() : newDialect;
 
   const addLanguage = () => {
-    const dialect = newDialect.trim() || null;
+    if (!activeLanguage) return;
+    const dialect = activeDialect || null;
     setForm((prev) => ({
       ...prev,
       expertLanguages: [
         ...prev.expertLanguages.filter(
           (item) =>
-            item.language.toLowerCase() !== newLanguage.toLowerCase() ||
+            item.language.toLowerCase() !== activeLanguage.toLowerCase() ||
             (item.dialect ?? "").toLowerCase() !== (dialect ?? "").toLowerCase(),
         ),
-        { language: newLanguage, dialect, proficiency: newProficiency },
+        { language: activeLanguage, dialect, proficiency: newProficiency },
       ],
     }));
     setNewDialect("");
+    setCustomDialect("");
   };
 
   const removeLanguage = (entry: ExpertLanguageEntry) =>
@@ -284,6 +290,7 @@ export function ProfileAvailability({
                       onChange={(event) => {
                         setNewLanguage(event.target.value);
                         setNewDialect("");
+                        setCustomDialect("");
                       }}
                       className={selectClass}
                     >
@@ -292,11 +299,25 @@ export function ProfileAvailability({
                           {entry.language}
                         </option>
                       ))}
+                      <option value={LANGUAGE_OTHER_VALUE}>Other (specify)</option>
                     </select>
+                    {newLanguage === LANGUAGE_OTHER_VALUE && (
+                      <input
+                        aria-label="Custom language"
+                        type="text"
+                        value={customLanguage}
+                        onChange={(event) => setCustomLanguage(event.target.value)}
+                        placeholder="Enter your language"
+                        className={selectClass}
+                      />
+                    )}
                     <select
                       aria-label="Dialect or variant"
                       value={newDialect}
-                      onChange={(event) => setNewDialect(event.target.value)}
+                      onChange={(event) => {
+                        setNewDialect(event.target.value);
+                        setCustomDialect("");
+                      }}
                       className={selectClass}
                     >
                       <option value="">General / no dialect</option>
@@ -305,7 +326,18 @@ export function ProfileAvailability({
                           {dialect}
                         </option>
                       ))}
+                      <option value={LANGUAGE_OTHER_VALUE}>Other (specify)</option>
                     </select>
+                    {newDialect === LANGUAGE_OTHER_VALUE && (
+                      <input
+                        aria-label="Custom dialect or variant"
+                        type="text"
+                        value={customDialect}
+                        onChange={(event) => setCustomDialect(event.target.value)}
+                        placeholder="Enter your dialect or variant"
+                        className={selectClass}
+                      />
+                    )}
                     <select
                       aria-label="Self-reported proficiency"
                       value={newProficiency}
@@ -321,6 +353,7 @@ export function ProfileAvailability({
                     <button
                       type="button"
                       onClick={addLanguage}
+                      disabled={!activeLanguage}
                       className="rounded-xl border border-blue-600/40 bg-blue-600/15 px-3 py-2 text-sm font-semibold text-blue-300 transition-colors hover:bg-blue-600/25"
                     >
                       + Add language

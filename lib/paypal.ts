@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Minimal PayPal REST client for Subscriptions.
  *
  * Secrets are only ever sent to PayPal over TLS and are never logged or
@@ -310,7 +310,7 @@ export function readWebhookHeaders(headers: Headers): PayPalWebhookHeaders {
 
 /**
  * Confirms the event really came from PayPal. Callers must not act on an event
- * until this resolves true â€” the request headers are trivially forgeable.
+ * until this resolves true - the request headers are trivially forgeable.
  */
 export async function verifyWebhookSignature(
   headers: PayPalWebhookHeaders,
