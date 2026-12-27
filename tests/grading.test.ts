@@ -122,8 +122,9 @@ describe("gradeWithOpenAI", () => {
         const form = init?.body as FormData;
         expect(form.get("model")).toBe("gpt-transcribe");
         expect(form.get("response_format")).toBe("json");
-        expect(form.get("language")).toBeNull();
-        expect(form.getAll("languages")).toEqual(["ar", "fr", "en"]);
+        expect(form.has("language")).toBe(false);
+        expect(form.has("languages")).toBe(false);
+        expect(form.getAll("languages[]")).toEqual(["ar", "fr", "en"]);
         const file = form.get("file") as File;
         expect(file).toBeInstanceOf(File);
         expect(file.name).toBe("sample.webm");

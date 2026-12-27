@@ -95,7 +95,7 @@ async function transcribeAudio(audioUrl: string, apiKey: string): Promise<string
   formData.append("model", TRANSCRIBE_MODEL);
   formData.append("response_format", "json");
   for (const hint of LANGUAGE_HINTS) {
-    formData.append("languages", hint);
+    formData.append("languages[]", hint);
   }
 
   const response = await fetch(TRANSCRIBE_ENDPOINT, {
