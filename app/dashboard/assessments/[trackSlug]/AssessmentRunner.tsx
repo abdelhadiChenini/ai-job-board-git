@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -272,7 +272,7 @@ export default function AssessmentRunner(props: RunnerProps) {
         setSubmitResult(data as SubmitResponse);
         setStage("result");
         if (autoSubmitted) {
-          setError("Time is up — your answers were submitted automatically.");
+          setError("Time is up â€” your answers were submitted automatically.");
         }
       } catch {
         submittedRef.current = false;
@@ -356,7 +356,7 @@ export default function AssessmentRunner(props: RunnerProps) {
     setAppealing(true);
     setError(null);
     try {
-      const response = await fetch(`/api/assessments/${submitResult.attemptId}/appeal`, {
+      const response = await fetch(`/api/assessments/attempts/${submitResult.attemptId}/appeal`, {
         method: "POST",
       });
       if (!response.ok) {
@@ -385,7 +385,7 @@ export default function AssessmentRunner(props: RunnerProps) {
           href="/dashboard/assessments"
           className="inline-block text-sm text-slate-400 transition hover:text-white"
         >
-          ← Back to assessments
+          â† Back to assessments
         </Link>
         <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
@@ -423,7 +423,7 @@ export default function AssessmentRunner(props: RunnerProps) {
           {props.practiceExample.prompt && (
             <div className="mt-6 rounded-xl border border-slate-700 bg-slate-950/70 p-5">
               <p className="text-xs font-bold uppercase tracking-wide text-emerald-400">
-                {props.practiceExample.title} · not graded
+                {props.practiceExample.title} Â· not graded
               </p>
               <p className="mt-3 text-sm text-slate-300">
                 <span className="font-semibold text-white">Scenario: </span>
@@ -503,7 +503,7 @@ export default function AssessmentRunner(props: RunnerProps) {
               disabled={starting || Boolean(props.cooldownUntil && new Date(props.cooldownUntil) > new Date())}
               className="rounded-full bg-blue-600 px-7 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {starting ? "Preparing…" : props.passedAlready ? "Retake assessment" : "Start timed assessment"}
+              {starting ? "Preparingâ€¦" : props.passedAlready ? "Retake assessment" : "Start timed assessment"}
             </button>
             <p className="text-xs text-slate-500">
               Copy/paste is disabled and tab switches are recorded for review.
@@ -533,7 +533,7 @@ export default function AssessmentRunner(props: RunnerProps) {
               }`}
             >
               {submitResult.status.replace("_", " ")}
-              {appealed ? " · Human review requested" : ""}
+              {appealed ? " Â· Human review requested" : ""}
             </span>
             <span className="text-2xl font-bold text-white">
               {submitResult.score}/100
@@ -546,7 +546,7 @@ export default function AssessmentRunner(props: RunnerProps) {
           {submitResult.badge && (
             <p className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm font-semibold text-emerald-300">
               Badge issued: {submitResult.badge.label} ({submitResult.badge.score})
-              {submitResult.badge.topVetted ? " · Top Vetted" : ""}
+              {submitResult.badge.topVetted ? " Â· Top Vetted" : ""}
             </p>
           )}
 
@@ -574,7 +574,7 @@ export default function AssessmentRunner(props: RunnerProps) {
                 {submitResult.integrityScore}/100
               </p>
               <p className="text-xs text-slate-500">
-                {tabSwitches} tab switch{tabSwitches === 1 ? "" : "es"} · {pasteFlags} paste
+                {tabSwitches} tab switch{tabSwitches === 1 ? "" : "es"} Â· {pasteFlags} paste
                 {pasteFlags === 1 ? "" : "s"}
               </p>
             </div>
@@ -605,7 +605,7 @@ export default function AssessmentRunner(props: RunnerProps) {
                   ? feedback.strengths
                   : ["No specific strengths identified."]
                 ).map((item, index) => (
-                  <li key={index}>• {item}</li>
+                  <li key={index}>â€¢ {item}</li>
                 ))}
               </ul>
             </div>
@@ -618,7 +618,7 @@ export default function AssessmentRunner(props: RunnerProps) {
                   ? feedback.gaps
                   : ["All rubric criteria were met."]
                 ).map((item, index) => (
-                  <li key={index}>• {item}</li>
+                  <li key={index}>â€¢ {item}</li>
                 ))}
               </ul>
             </div>
@@ -644,7 +644,7 @@ export default function AssessmentRunner(props: RunnerProps) {
                 disabled={appealing}
                 className="rounded-full border border-amber-500/40 px-6 py-2.5 text-sm font-semibold text-amber-300 transition-colors hover:bg-amber-500/10 disabled:opacity-60"
               >
-                {appealing ? "Submitting…" : "Request Human Review"}
+                {appealing ? "Submittingâ€¦" : "Request Human Review"}
               </button>
             )}
           </div>
@@ -707,7 +707,7 @@ export default function AssessmentRunner(props: RunnerProps) {
             </p>
             <ul className="mt-2 space-y-1.5 text-xs text-slate-400">
               {question.rubric.map((item, index) => (
-                <li key={index}>• {item}</li>
+                <li key={index}>â€¢ {item}</li>
               ))}
             </ul>
           </div>
@@ -728,7 +728,7 @@ export default function AssessmentRunner(props: RunnerProps) {
                 event.preventDefault();
                 setPasteFlags((prev) => prev + 1);
               }}
-              placeholder="Write your scenario-specific reasoning against the rubric…"
+              placeholder="Write your scenario-specific reasoning against the rubricâ€¦"
               className="w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-slate-200 placeholder:text-slate-600 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </label>
@@ -764,7 +764,7 @@ export default function AssessmentRunner(props: RunnerProps) {
             )}
             {recording && (
               <span className="text-xs font-semibold text-red-400">
-                Recording… max 60s
+                Recordingâ€¦ max 60s
               </span>
             )}
           </div>
@@ -838,7 +838,7 @@ export default function AssessmentRunner(props: RunnerProps) {
               disabled={submitting}
               className="rounded-full bg-emerald-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-60"
             >
-              {submitting ? "Grading…" : "Submit assessment"}
+              {submitting ? "Gradingâ€¦" : "Submit assessment"}
             </button>
           )}
         </div>
@@ -846,3 +846,4 @@ export default function AssessmentRunner(props: RunnerProps) {
     </div>
   );
 }
+
