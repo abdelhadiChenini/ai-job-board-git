@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
+import { CV_MODEL } from "@/lib/cv";
 import { getAdminSession } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 
@@ -116,13 +117,14 @@ export async function POST(request: NextRequest) {
 
   try {
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: CV_MODEL,
       messages: [
-        { role: "system", content: SYSTEM_PROMPTS[contextType] },
+        { role: "developer", content: SYSTEM_PROMPTS[contextType] },
         { role: "user", content: prompt },
       ],
       temperature: 0.7,
-      max_tokens: 1500,
+      reasoning_effort: "none",
+      max_completion_tokens: 1500,
     });
 
     const text = completion.choices[0]?.message?.content ?? "";

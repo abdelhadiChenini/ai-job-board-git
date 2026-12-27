@@ -261,8 +261,11 @@ describe("POST /api/cv", () => {
     expect(body.cv.experience[0].company).toBe("Acme");
 
     // The target role must reach the system prompt, or every CV is generic.
-    const sent = state.completions[0] as { messages: { role: string; content: string }[] };
+    const sent = state.completions[0] as { model: string; reasoning_effort?: string; max_completion_tokens?: number; messages: { role: string; content: string }[] };
     expect(sent.messages[0].content).toContain("Senior Machine Learning Engineer");
+    expect(sent.model).toBe("gpt-6-luna");
+    expect(sent.reasoning_effort).toBe("none");
+    expect(sent.max_completion_tokens).toBe(2000);
   });
 
   it("rejects a missing target role and too-thin experience", async () => {

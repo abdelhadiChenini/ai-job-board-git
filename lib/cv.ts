@@ -11,7 +11,7 @@ import OpenAI from "openai";
  * like the user's fault. `parseCvCompletion` is where that contract lives.
  */
 
-export const CV_MODEL = "gpt-4o-mini";
+export const CV_MODEL = process.env.OPENAI_CV_MODEL || "gpt-6-luna";
 
 /** Ceiling on a single generation, in tokens. A CV needs room; a CV does not need an essay. */
 const MAX_TOKENS = 2000;
@@ -251,7 +251,7 @@ export async function generateCv(input: CvRequestInput): Promise<CvDocument | nu
     model: CV_MODEL,
     response_format: { type: "json_object" },
     messages: [
-      { role: "system", content: buildCvSystemPrompt(input.targetRole) },
+      { role: "developer", content: buildCvSystemPrompt(input.targetRole) },
       {
         role: "user",
         content: [
@@ -276,7 +276,8 @@ export async function generateCv(input: CvRequestInput): Promise<CvDocument | nu
       },
     ],
     temperature: 0.7,
-    max_tokens: MAX_TOKENS,
+    reasoning_effort: "none",
+    max_completion_tokens: MAX_TOKENS,
   });
 
   return parseCvCompletion(completion.choices[0]?.message?.content);
