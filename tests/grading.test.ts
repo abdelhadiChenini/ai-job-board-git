@@ -101,6 +101,76 @@ describe("gradeWithOpenAI", () => {
     expect(body.messages[0].content).toContain("Evaluate dialect accuracy and register");
   });
 
+  it("grading_result schema is strict-compliant (additionalProperties false, all keys required)", async () => {
+    let schemaBody: unknown;
+    setFetch(async (input, init) => {
+      const body = JSON.parse(String(init?.body));
+      schemaBody = body;
+      return jsonResponse({
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                score: 80,
+                strengths: ["ok"],
+                gaps: [],
+                dialectMatch: null,
+                perQuestion: [],
+              }),
+            },
+          },
+        ],
+      });
+    });
+
+    await gradeWithOpenAI(baseArgs);
+
+    const schema = (schemaBody as { response_format?: { json_schema?: { schema?: unknown } } }).response_format?.json_schema?.schema as Record<string, unknown>;
+    expect(schema.additionalProperties).toBe(false);
+    expect(Array.isArray(schema.required)).toBe(true);
+    const rootProps = Object.keys((schema.properties as Record<string, unknown>) ?? {});
+    const rootRequired = (schema.required as string[]) ?? [];
+    for (const key of rootProps) {
+      expect(rootRequired).toContain(key);
+    }
+
+    const perQuestionItems = (schema.properties as Record<string, unknown>)?.perQuestion as Record<string, unknown>;
+    const itemsSchema = perQuestionItems.items as Record<string, unknown>;
+    expect(itemsSchema.additionalProperties).toBe(false);
+    const itemProps = Object.keys((itemsSchema.properties as Record<string, unknown>) ?? {});
+    const itemRequired = (itemsSchema.required as string[]) ?? [];
+    for (const key of itemProps) {
+      expect(itemRequired).toContain(key);
+    }
+  });
+
+  it("surfaces OpenAI error details on non-2xx without leaking the API key", async () => {
+    const errorBody = {
+      error: {
+        message: "Incorrect parameter for schema.root.properties.dialectMatch: required field missing",
+        type: "invalid_request_error",
+        param: "body.response_format.json_schema.schema",
+        code: 400,
+      },
+    };
+    setFetch(async () => jsonResponse(errorBody, 400));
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const outcome = await gradeWithOpenAI(baseArgs);
+
+    expect(outcome.source).toBe("deterministic");
+    expect(outcome.flagged).toBe(true);
+    expect(outcome.reason).toContain("OpenAI grading failed");
+    expect(consoleError).toHaveBeenCalled();
+    const loggedMessage = String(consoleError.mock.calls[0][0]) + String(consoleError.mock.calls[0][1]);
+    expect(loggedMessage).toContain("OpenAI returned HTTP 400");
+    expect(loggedMessage).toContain("message: Incorrect parameter");
+    expect(loggedMessage).toContain("param: body.response_format.json_schema.schema");
+    expect(loggedMessage).toContain("code: 400");
+    expect(loggedMessage).not.toContain("test-key");
+    expect(loggedMessage).not.toContain("Bearer");
+  });
+
   it("transcribes audio with gpt-transcribe using languages[] and omits singular language", async () => {
     const audioBytes = new ArrayBuffer(8);
     const transcriptText = "The text is MSA, not Maghrebi.";

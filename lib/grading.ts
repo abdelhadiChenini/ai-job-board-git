@@ -141,7 +141,7 @@ async function callChatCompletions(apiKey: string, prompt: string, questionCount
           },
         },
       },
-      required: ["score", "strengths", "gaps", "perQuestion"],
+      required: ["score", "strengths", "gaps", "dialectMatch", "perQuestion"],
     },
   };
 
@@ -160,7 +160,25 @@ async function callChatCompletions(apiKey: string, prompt: string, questionCount
     signal: AbortSignal.timeout(30000),
   });
   if (!response.ok) {
-    throw new Error(`OpenAI returned HTTP ${response.status}`);
+    const errorText = await response.text().catch(() => "");
+    let safeDetail = "";
+    try {
+      const errorJson = JSON.parse(errorText);
+      const error = errorJson && typeof errorJson === "object" && "error" in errorJson ? (errorJson as { error?: unknown }).error : undefined;
+      if (error && typeof error === "object" && !Array.isArray(error)) {
+        const parts: string[] = [];
+        const err = error as Record<string, unknown>;
+        if (err.message) parts.push(`message: ${String(err.message)}`);
+        if (err.param) parts.push(`param: ${String(err.param)}`);
+        if (err.code) parts.push(`code: ${String(err.code)}`);
+        safeDetail = parts.join("; ") || errorText.slice(0, 600);
+      } else {
+        safeDetail = errorText.slice(0, 600);
+      }
+    } catch {
+      safeDetail = errorText.slice(0, 600);
+    }
+    throw new Error(`OpenAI returned HTTP ${response.status}: ${safeDetail}`);
   }
   const data = (await response.json()) as {
     choices?: { message?: { content?: string | null } }[];
