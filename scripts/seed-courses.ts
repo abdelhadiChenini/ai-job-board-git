@@ -88,7 +88,7 @@ export const promptEngineeringCourseModules = [
         id: "video-lesson",
         type: "video",
         title: "Prompt Engineering & Output Direction",
-        videoUrl: "https://www.youtube-nocookie.com/embed/PASTE_YOUTUBE_VIDEO_ID_HERE?rel=0",
+        videoUrl: "https://www.youtube-nocookie.com/embed/Y6EnIWZBtH0?rel=0",
         showSlidesToggle: true,
         slidesEmbedUrl: "",
       },

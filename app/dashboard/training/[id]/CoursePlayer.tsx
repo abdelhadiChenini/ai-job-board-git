@@ -50,7 +50,7 @@ function SlideBody({ slide }: { slide: CourseSlide }) {
         <div className="relative w-full overflow-hidden rounded-xl border border-white/10 shadow-2xl shadow-black/50" style={{ paddingTop: "56.25%" }}>
             <iframe
               src={slide.videoUrl || "https://www.youtube.com/embed/moP3MxU8lUE"}
-              title="Course Video"
+              title={slide.title ?? "Course Video"}
               className="absolute inset-0 h-full w-full border-0"
               referrerPolicy="strict-origin-when-cross-origin"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
