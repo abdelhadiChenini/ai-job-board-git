@@ -1,5 +1,5 @@
 import { PrismaClient, type Prisma, type AssessmentTrackType } from "@prisma/client";
-import { rubricCourseModules } from "./courseContent";
+import { rubricCourseModules, promptEngineeringCourseModules } from "./courseContent";
 import { VERIFIABLE_LANGUAGE_OPTIONS } from "../lib/assessments";
 
 export const prisma = new PrismaClient();
@@ -122,101 +122,9 @@ async function seedCourses() {
       title: "Prompt Engineering & LLM Output Direction",
       category: "LEARNING PATH",
       description: "Learn advanced techniques for structuring system prompts, chaining thoughts, and mitigating hallucinations in frontier models.",
-      duration: "50 min",
-      skills: ["Prompt Engineering", "LLM Alignment", "Chain-of-Thought", "Output Control"],
-      modules: [
-        {
-          id: "prompt-structure-fundamentals",
-          title: "Prompt Structure Fundamentals",
-          slides: [
-            {
-              id: "psf-title",
-              type: "title",
-              eyebrow: "Module 01",
-              title: "Prompt Structure Fundamentals",
-              subtitle: "Role, context, task, constraints, and format — the skeleton of every reliable prompt.",
-            },
-            {
-              id: "psf-blocks",
-              type: "bullets",
-              heading: "The five blocks of a prompt",
-              bullets: [
-                "Role: who the model is acting as and what expertise that implies.",
-                "Context: the background facts it may rely on, quoted rather than paraphrased.",
-                "Task: one unambiguous instruction with a clear success condition.",
-                "Constraints: what to avoid, cut, or never invent.",
-                "Format: the exact shape of the answer — schema, length, headings.",
-              ],
-            },
-            {
-              id: "psf-order",
-              type: "text",
-              heading: "Order matters more than words",
-              body: "Models weight recent and structurally distinct instructions heavily. Put the task after the context and the format at the end, so the last thing the model reads is how to output the answer.\n\nWhen a prompt fails, reorder before rewriting. Most 'prompt bugs' are actually precedence bugs — two instructions competing, with the wrong one winning.",
-            },
-          ],
-        },
-        {
-          id: "chain-of-thought-reasoning",
-          title: "Chain-of-Thought & Reasoning",
-          slides: [
-            {
-              id: "cot-title",
-              type: "title",
-              eyebrow: "Module 02",
-              title: "Chain-of-Thought & Reasoning",
-              subtitle: "When to ask for intermediate steps — and when reasoning out loud makes answers worse.",
-            },
-            {
-              id: "cot-when",
-              type: "bullets",
-              heading: "Reach for reasoning when…",
-              bullets: [
-                "The task has multiple dependent steps: arithmetic, planning, transformation.",
-                "The answer must be justified, so reviewers can audit the path taken.",
-                "Errors are cheap to catch mid-chain but expensive to catch in the final answer.",
-                "The model is choosing between options with trade-offs.",
-              ],
-            },
-            {
-              id: "cot-shape",
-              type: "text",
-              heading: "Shape the reasoning, don't just request it",
-              body: "'Think step by step' is a starting point, not a design. Specifying the stages — restate the problem, list assumptions, evaluate options, conclude — produces shorter, more checkable chains and reduces confident nonsense.\n\nFor production, prefer structured sections over free-form rambling; you can validate sections, you cannot validate a monologue.",
-            },
-          ],
-        },
-        {
-          id: "guardrails-output-control",
-          title: "Guardrails and Output Control",
-          slides: [
-            {
-              id: "goc-title",
-              type: "title",
-              eyebrow: "Module 03",
-              title: "Guardrails and Output Control",
-              subtitle: "Constraining the response so downstream systems can trust it.",
-            },
-            {
-              id: "goc-tactics",
-              type: "bullets",
-              heading: "Control tactics that hold",
-              bullets: [
-                "Define the schema first: keys, types, allowed values, and what 'null' means.",
-                "Name the failure mode: 'if unsure, return { … }' instead of a guess.",
-                "Give a fixed vocabulary for labels rather than open-ended generation.",
-                "Ask for a short rationale field so you can audit decisions later.",
-              ],
-            },
-            {
-              id: "goc-hallucination",
-              type: "text",
-              heading: "Mitigating hallucination in practice",
-              body: "Hallucination is usually an instruction problem: the prompt asks for an answer when the honest response is 'not in the source.' Fix that by making citation or abstention part of the required output, not a footnote.\n\nPair the prompt with a validation step — schema check, lookup check, arithmetic check — because no wording alone guarantees a truthful model.",
-            },
-          ],
-        },
-      ],
+    duration: "10 min",
+    skills: ["Prompt Engineering", "LLM Alignment", "Chain-of-Thought", "Output Control"],
+    modules: promptEngineeringCourseModules,
       published: true,
     },
     {

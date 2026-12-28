@@ -48,15 +48,26 @@ function SlideBody({ slide }: { slide: CourseSlide }) {
     return (
       <div className="mx-auto max-w-4xl">
         <div className="relative w-full overflow-hidden rounded-xl border border-white/10 shadow-2xl shadow-black/50" style={{ paddingTop: "56.25%" }}>
-          <iframe
-            src={slide.videoUrl || "https://www.youtube.com/embed/moP3MxU8lUE"}
-            title="Course Video"
-            className="absolute inset-0 h-full w-full border-0"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowFullScreen
-          />
+            <iframe
+              src={slide.videoUrl || "https://www.youtube.com/embed/moP3MxU8lUE"}
+              title="Course Video"
+              className="absolute inset-0 h-full w-full border-0"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+            {slide.videoUrl && (
+              <a
+                href={slide.videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-2 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-white"
+              >
+                Watch on YouTube
+              </a>
+            )}
         </div>
-        {slide.showSlidesToggle && (
+        {slide.showSlidesToggle && slide.slidesEmbedUrl && (
           <div className="mt-6 flex flex-col items-center gap-4">
             <button
               type="button"
@@ -90,7 +101,9 @@ function SlideBody({ slide }: { slide: CourseSlide }) {
 
     return (
       <div className="mx-auto max-w-3xl">
-        <h2 className="text-3xl font-bold leading-tight text-white sm:text-4xl">MECE & Rubrics Quiz</h2>
+        <h2 className="text-3xl font-bold leading-tight text-white sm:text-4xl">
+          {slide.title ?? "Quiz"}
+        </h2>
         <p className="mt-2 text-slate-400">Answer all questions to continue.</p>
         <div className="mt-8 space-y-6">
           {questions.map((q, idx) => (
@@ -527,9 +540,9 @@ export default function CoursePlayer({
           <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Course content
           </p>
-          <span className="rounded-full bg-white/5 px-2 py-0.5 text-xs text-slate-400">
-            {modules.length} modules
-          </span>
+            <span className="rounded-full bg-white/5 px-2 py-0.5 text-xs text-slate-400">
+              {targetSteps} modules
+            </span>
         </div>
 
         <div className="mt-4">

@@ -78,6 +78,91 @@ export const rubricCourseModules = [
   },
 ];
 
+// Ordered list of presentation modules for Course 2: Prompt Engineering
+// Mirrors Course 1's slide schema: video slide + quiz slide.
+export const promptEngineeringCourseModules = [
+  {
+    title: "Prompt Engineering & Output Direction",
+    slides: [
+      {
+        id: "video-lesson",
+        type: "video",
+        title: "Prompt Engineering & Output Direction",
+        videoUrl: "https://www.youtube-nocookie.com/embed/PASTE_YOUTUBE_VIDEO_ID_HERE?rel=0",
+        showSlidesToggle: true,
+        slidesEmbedUrl: "",
+      },
+    ],
+  },
+  {
+    title: "Prompt Engineering & Output Control Quiz",
+    slides: [
+      {
+        id: "quiz-1",
+        type: "quiz",
+        title: "Prompt Engineering & Output Control Quiz",
+        quiz: [
+          {
+            id: "q1",
+            question: "You paste untrusted user text into a summarization prompt. What is the strongest structural defense against prompt injection?",
+            options: [
+              'Repeating "IGNORE HACKERS" in all caps at the bottom',
+              "Keeping standing rules in the system/developer message and wrapping user text in explicit delimiters like <document> tags",
+              "Raising the sampling temperature",
+            ],
+            correctAnswer: 1,
+            explanation: "Separating standing rules from clearly delimited untrusted input helps the model treat injected commands as data to analyze rather than instructions to obey.",
+          },
+          {
+            id: "q2",
+            question: "On a simple classification task with a modern reasoning model, what adjustment usually works best?",
+            options: [
+              "Adding a 10-step manual 'think step by step' script",
+              'Setting reasoning effort to `low` instead of micromanaging internal steps',
+              "Removing output format constraints",
+            ],
+            correctAnswer: 1,
+            explanation: "Modern reasoning models think internally; lowering the effort control cuts latency and token cost without rigid scripting.",
+          },
+          {
+            id: "q3",
+            question: "Which constraint is least likely to drift in production?",
+            options: [
+              '"Be concise and never hallucinate."',
+              '"Max 120 words, no preamble. If missing from context, reply: \'I do not have enough information to answer this.\'"',
+              '"Write clearly like a smart assistant."',
+            ],
+            correctAnswer: 1,
+            explanation: "Testable limits combined with an explicit calibrated-abstention escape hatch outperform vague instructions.",
+          },
+          {
+            id: "q4",
+            question: "What order prevents post-hoc rationalization during AI output evaluation?",
+            options: [
+              "Assign the overall score first, then summarize why it feels fair",
+              "Separate rubric criteria, quote exact verbatim evidence from the response first, and assign the score and gaps last",
+              "Grade tone and grammar before checking factual accuracy",
+            ],
+            correctAnswer: 1,
+            explanation: "Anchoring on verbatim evidence before selecting a score reduces confirmation bias.",
+          },
+          {
+            id: "q5",
+            question: "When using OpenAI strict Structured Outputs (`strict: true`) with an optional nullable field like `dialect_match`, what is required?",
+            options: [
+              'Omit `dialect_match` from `required` and put `"strict": true` inside the schema body',
+              'Put `"strict": true` on the outer `json_schema` wrapper, set `additionalProperties: false` on every object, and include every property (including nullable `dialect_match`) in `required`',
+              "Parse freeform text with regex instead of sending a schema",
+            ],
+            correctAnswer: 1,
+            explanation: "OpenAI strict mode enforces `additionalProperties: false` and requires every object key to be listed in `required`, using nullable types for optional values.",
+          },
+        ],
+      },
+    ],
+  },
+];
+
 export async function seedRubricCourse(): Promise<void> {
   const prisma = new PrismaClient();
   try {
