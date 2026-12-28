@@ -39,6 +39,19 @@ function stepLabel(index: number): string {
   return String(index + 1).padStart(2, "0");
 }
 
+function renderInlineCode(text: string): React.ReactNode {
+  const parts = text.split("`");
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <code key={i} className="text-accent font-mono text-xs">
+        {part}
+      </code>
+    ) : (
+      part
+    ),
+  );
+}
+
 function SlideBody({ slide }: { slide: CourseSlide }) {
   const [showSlides, setShowSlides] = useState(false);
   const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
@@ -109,7 +122,7 @@ function SlideBody({ slide }: { slide: CourseSlide }) {
           {questions.map((q, idx) => (
             <div key={q.id} className="rounded-xl border border-white/10 bg-white/5 p-6">
               <p className="text-lg font-medium text-white">
-                {idx + 1}. {q.question}
+                {idx + 1}. {renderInlineCode(q.question)}
               </p>
               <div className="mt-4 space-y-2">
                 {q.options.map((opt, optIdx) => {
@@ -131,14 +144,12 @@ function SlideBody({ slide }: { slide: CourseSlide }) {
                               ? "border-accent bg-accent/10 text-white"
                               : "border-white/10 text-slate-300 hover:bg-white/5"
                       } ${quizSubmitted ? "cursor-not-allowed" : ""}`}
-                    >
-                      {opt}
-                    </button>
+                    >{renderInlineCode(opt)}</button>
                   );
                 })}
               </div>
               {quizSubmitted && q.explanation && (
-                <p className="mt-3 text-sm text-slate-400">{q.explanation}</p>
+                <p className="mt-3 text-sm text-slate-400">{renderInlineCode(q.explanation)}</p>
               )}
             </div>
           ))}
@@ -596,7 +607,7 @@ export default function CoursePlayer({
                       {mod.title}
                     </span>
                     <span className="mt-0.5 block text-xs text-slate-500">
-                      {mod.slides.length} slides
+                      {mod.slides.length} slide{mod.slides.length !== 1 ? "s" : ""}
                       {isComplete && " · Completed"}
                     </span>
                   </span>

@@ -113,8 +113,8 @@ async function seedCourses() {
       title: "Fundamentals of Data Annotation & Evaluation Rubrics",
       category: "LEARNING PATH",
       description: "Master the core guidelines, consistency checks, and quality metrics required by top-tier AI labs for accurate dataset labeling.",
-      duration: "45 min",
-      skills: ["Data Annotation", "Quality Evaluation", "Rubric Compliance", "NLP"],
+    duration: "10 min",
+    skills: ["Data Annotation", "Quality Evaluation", "Rubric Compliance", "NLP"],
       modules: rubricCourseModules,
       published: true,
     },
@@ -131,8 +131,8 @@ async function seedCourses() {
       title: "RLHF & Preference Ranking Best Practices",
       category: "PLAYGROUND",
       description: "Interactive practice modules on evaluating conversational tone, safety boundaries, and human-in-the-loop ranking preferences.",
-      duration: "30 min",
-      skills: ["RLHF", "Safety Alignment", "Preference Ranking", "Model Fine-tuning"],
+    duration: "15 min",
+    skills: ["RLHF", "Safety Alignment", "Preference Ranking", "Model Fine-tuning"],
       modules: [
         {
           id: "preference-data-collection",

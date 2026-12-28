@@ -179,7 +179,7 @@ export async function seedRubricCourse(): Promise<void> {
         category: "LEARNING PATH",
         description:
           "Master the core guidelines, consistency checks, and quality metrics required by top-tier AI labs for accurate dataset labeling.",
-        duration: "45 min",
+        duration: "10 min",
         skills: ["Data Annotation", "Quality Evaluation", "Rubric Compliance", "NLP"],
         published: true,
         ...data,
